@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live GDP — output, currency drag, overtakes and projections</title>
+<meta name="description" content="Live GDP for the ten largest economies from IMF WEO October 2026, with live exchange rates, currency drag, overtake radar, revision-based projection bands and a release calendar.">
+<style>
+  :root{
+    --bg:#080b11; --panel:#0f141d; --panel2:#141a25; --line:#1f2836;
+    --text:#e8eef8; --muted:#8494a9; --dim:#5b6a7d;
+    --green:#34d399; --red:#f87171; --amber:#fbbf24; --blue:#60a5fa; --violet:#a78bfa;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--text); font-family:var(--sans); line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(ellipse 90% 55% at 50% -10%,rgba(52,211,153,.07),transparent 70%);
+    background-repeat:no-repeat;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px 80px}
+
+  /* ---------- top bar + nav ---------- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    padding:18px 0 0;
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px;letter-spacing:-.01em}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(52,211,153,.15)}
+  .dot.pulse{animation:pulse 2.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .pill{
+    font-size:11.5px;font-family:var(--mono);letter-spacing:.02em;padding:4px 9px;border-radius:5px;
+    border:1px solid var(--line);background:var(--panel);color:var(--muted);white-space:nowrap;
+  }
+  .pill.live{color:var(--green);border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.07)}
+  .pill.stale{color:var(--amber);border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.07)}
+
+  nav{
+    display:flex;gap:2px;margin:16px 0 34px;border-bottom:1px solid var(--line);
+    overflow-x:auto;scrollbar-width:none;
+  }
+  nav::-webkit-scrollbar{display:none}
+  nav button{
+    font:inherit;font-size:13px;font-weight:550;color:var(--muted);background:none;border:0;
+    padding:10px 14px;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;
+    margin-bottom:-1px;transition:.15s;
+  }
+  nav button:hover{color:var(--text)}
+  nav button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--green)}
+  nav button .cnt{
+    font-family:var(--mono);font-size:10px;color:var(--dim);margin-left:5px;
+    background:rgba(255,255,255,.05);padding:1px 5px;border-radius:3px;
+  }
+  .panel[hidden]{display:none}
+
+  /* ---------- hero ---------- */
+  .hero{margin-bottom:40px}
+  .eyebrow{font-size:11.5px;font-family:var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:14px}
+  .counter{
+    font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:600;
+    font-size:clamp(30px,6.4vw,58px);line-height:1.02;letter-spacing:-.03em;color:#fff;word-break:break-word;
+  }
+  .counter .cur{color:var(--dim);font-weight:400;font-size:.55em;vertical-align:.16em;margin-right:.12em}
+  .hero-sub{margin-top:12px;color:var(--muted);font-size:14px;max-width:680px}
+  .hero-sub b{color:var(--text);font-weight:600}
+  .hero-stats{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);
+    border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:26px;
+  }
+  .stat{background:var(--panel);padding:15px 16px}
+  .stat .k{font-size:10.5px;font-family:var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+  .stat .v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:17px;font-weight:600;color:var(--text)}
+
+  /* ---------- controls ---------- */
+  .controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 18px}
+  .seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px;flex-wrap:wrap}
+  .seg button{
+    font:inherit;font-size:12.5px;font-weight:550;color:var(--muted);background:none;border:0;
+    padding:7px 12px;border-radius:6px;cursor:pointer;transition:.15s;white-space:nowrap;
+  }
+  .seg button[aria-pressed="true"]{background:var(--panel2);color:var(--text);box-shadow:0 1px 0 rgba(255,255,255,.05) inset}
+  .seg button:hover{color:var(--text)}
+  .hint{font-size:12px;color:var(--dim);font-family:var(--mono)}
+
+  /* ---------- cards + tables ---------- */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .tablewrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:680px}
+  thead th{
+    text-align:right;font-size:10.5px;font-family:var(--mono);font-weight:500;letter-spacing:.07em;
+    text-transform:uppercase;color:var(--dim);padding:12px 14px;border-bottom:1px solid var(--line);
+    white-space:nowrap;background:var(--panel);
+  }
+  thead th:first-child,thead th:nth-child(2){text-align:left}
+  tbody td{padding:13px 14px;border-bottom:1px solid rgba(31,40,54,.6);text-align:right;white-space:nowrap}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:rgba(255,255,255,.018)}
+  td.rank{color:var(--dim);font-family:var(--mono);font-size:12px;text-align:left;width:34px}
+  td.name{text-align:left;font-weight:550}
+  .chip{
+    display:inline-block;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.04em;
+    color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--line);
+    border-radius:3px;padding:1px 5px;margin-right:8px;vertical-align:1px;
+  }
+  .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .livecell{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:600;color:#fff}
+  .muted{color:var(--muted)}
+  .badge{
+    display:inline-block;font-family:var(--mono);font-size:11.5px;font-weight:600;
+    padding:2px 7px;border-radius:4px;min-width:58px;text-align:right;
+  }
+  .badge.up{color:var(--green);background:rgba(52,211,153,.1)}
+  .badge.down{color:var(--red);background:rgba(248,113,113,.1)}
+  .badge.na{color:var(--dim);background:rgba(255,255,255,.04)}
+  .badge.neu{color:var(--blue);background:rgba(96,165,250,.1)}
+  .note-star{color:var(--amber);font-size:11px;vertical-align:super;margin-left:2px}
+
+  /* ---------- sections ---------- */
+  .sec{margin-top:48px}
+  .sec:first-child{margin-top:0}
+  .sec h2{font-size:16px;font-weight:620;letter-spacing:-.01em;margin-bottom:6px}
+  .sec p.lede{color:var(--muted);font-size:13.5px;margin-bottom:20px;max-width:740px}
+
+  /* ---------- bars ---------- */
+  .bars{padding:6px 18px 18px}
+  .barrow{display:grid;grid-template-columns:132px 1fr;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(31,40,54,.5)}
+  .barrow:last-child{border-bottom:0}
+  .barlabel{font-size:12.5px;color:var(--text);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .barlabel .g{color:var(--dim);font-family:var(--mono);font-size:11px;margin-left:5px}
+  .track{position:relative;height:22px;background:rgba(255,255,255,.025);border-radius:4px}
+  .zero{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--line);z-index:2}
+  .seg-real,.seg-drag{position:absolute;top:4px;height:14px;border-radius:2px}
+  .seg-real{background:var(--green);opacity:.9;z-index:2}
+  .seg-drag{opacity:.75;z-index:3}
+  .seg-drag.pos{background:var(--blue)}
+  .seg-drag.neg{background:var(--red)}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;padding:0 18px 16px;font-size:11.5px;color:var(--muted);font-family:var(--mono)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:9px;height:9px;border-radius:2px;display:inline-block}
+
+  /* ---------- radar ---------- */
+  .radar-grid{display:grid;gap:14px}
+  .cross{
+    display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;
+    padding:14px 16px;border-bottom:1px solid rgba(31,40,54,.6);
+  }
+  .cross:last-child{border-bottom:0}
+  .cross .yr{
+    font-family:var(--mono);font-size:15px;font-weight:700;color:var(--amber);
+  }
+  .cross .yr small{display:block;font-size:9.5px;font-weight:500;color:var(--dim);letter-spacing:.06em}
+  .cross .what{font-size:13.5px;font-weight:550}
+  .cross .what em{font-style:normal;color:var(--green)}
+  .cross .what .sub{display:block;font-size:11.5px;color:var(--dim);font-family:var(--mono);margin-top:3px;white-space:normal}
+  .cross .gap{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+
+  .pair{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  select{
+    font:inherit;font-size:13px;background:var(--panel);color:var(--text);border:1px solid var(--line);
+    border-radius:7px;padding:7px 10px;min-width:150px;
+  }
+  select:focus{outline:2px solid rgba(52,211,153,.4);outline-offset:1px}
+  .verdict{
+    padding:16px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);
+    font-size:13.5px;line-height:1.6;
+  }
+  .verdict b{color:var(--green)}
+  .gapchart{display:flex;align-items:stretch;gap:8px;height:158px;margin-top:16px;padding:0 2px}
+  .gapcol{flex:1;display:flex;flex-direction:column;min-width:0}
+  .gaphalf{flex:1;display:flex}
+  .gaphalf.top{align-items:flex-end}
+  .gaphalf.bot{align-items:flex-start}
+  .gbar{width:100%;border-radius:2px;min-height:1px}
+  .gbar.pos{background:var(--green);opacity:.8}
+  .gbar.neg{background:var(--red);opacity:.75}
+  .gbar.none{background:transparent}
+  .gapzero{height:1px;background:rgba(132,148,169,.45);margin:1px 0;flex:0 0 1px}
+  .gapcol .y{text-align:center;font-family:var(--mono);font-size:9.5px;color:var(--dim);padding-top:6px}
+  .gapcol .v{text-align:center;font-family:var(--mono);font-size:9px;color:var(--muted);padding-top:2px;white-space:nowrap;overflow:hidden}
+
+  /* ---------- fan chart ---------- */
+  .fanwrap{padding:10px 16px 6px}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .fan-axis{stroke:var(--line);stroke-width:1}
+  .fan-grid{stroke:rgba(31,40,54,.7);stroke-width:1;stroke-dasharray:2 4}
+  .fan-band{fill:rgba(52,211,153,.13);stroke:rgba(52,211,153,.35);stroke-width:1}
+  .fan-line{fill:none;stroke:var(--green);stroke-width:2.2;stroke-linejoin:round}
+  .fan-dot{fill:var(--green)}
+  .fan-lbl{fill:var(--dim);font-family:var(--mono);font-size:10px}
+  .fan-val{fill:var(--text);font-family:var(--mono);font-size:11px;font-weight:600}
+
+  /* ---------- calendar ---------- */
+  .next{
+    display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;
+    padding:18px;border-radius:12px;background:var(--panel2);border:1px solid rgba(52,211,153,.25);
+    margin-bottom:18px;
+  }
+  .next .k{font-size:10.5px;font-family:var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin-bottom:7px}
+  .next .t{font-size:16px;font-weight:620;margin-bottom:4px}
+  .next .s{font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+  .next .cd{font-family:var(--mono);font-size:26px;font-weight:700;color:var(--green);text-align:right;line-height:1.1}
+  .next .cd small{display:block;font-size:10px;font-weight:500;color:var(--dim);letter-spacing:.08em}
+
+  .calrow{
+    display:grid;grid-template-columns:88px 1fr auto;gap:14px;align-items:center;
+    padding:12px 16px;border-bottom:1px solid rgba(31,40,54,.6);
+  }
+  .calrow:last-child{border-bottom:0}
+  .calrow.past{opacity:.4}
+  .calrow .d{font-family:var(--mono);font-size:11.5px;color:var(--muted);line-height:1.35;white-space:nowrap}
+  .calrow .d b{display:block;font-size:12.5px;color:var(--text);font-weight:600;white-space:nowrap}
+  .calrow .e{font-size:13px;font-weight:500}
+  .calrow .e .ag{color:var(--dim);font-family:var(--mono);font-size:11px;margin-left:6px}
+  .calrow .cd{font-family:var(--mono);font-size:11.5px;color:var(--green);text-align:right;white-space:nowrap}
+  .calrow .cd.est{color:var(--amber)}
+  .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;padding:1px 5px;border-radius:3px;margin-left:6px;vertical-align:1px}
+  .tag.cf{color:var(--green);background:rgba(52,211,153,.1)}
+  .tag.es{color:var(--amber);background:rgba(251,191,36,.1)}
+
+  /* ---------- recap ---------- */
+  .recap{padding:16px 18px}
+  .recap-row{
+    display:grid;grid-template-columns:1fr auto auto auto;gap:12px;align-items:center;
+    padding:9px 0;border-bottom:1px solid rgba(31,40,54,.5);font-size:13px;
+  }
+  .recap-row:last-child{border-bottom:0}
+  .recap-row .n{font-weight:500}
+  .recap-row .v{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right;min-width:76px}
+
+  /* ---------- method ---------- */
+  .prov{width:100%;border-collapse:collapse;font-size:12.5px}
+  .prov th{
+    text-align:left;font-size:10px;font-family:var(--mono);font-weight:500;letter-spacing:.07em;
+    text-transform:uppercase;color:var(--dim);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  .prov td{padding:10px 12px;border-bottom:1px solid rgba(31,40,54,.6);vertical-align:top;color:var(--muted);text-align:left}
+  .prov tr:last-child td{border-bottom:0}
+  .prov td:first-child{color:var(--text);font-weight:500;white-space:nowrap}
+  .prov code{font-family:var(--mono);font-size:11.5px;background:var(--panel2);padding:1px 5px;border-radius:3px;color:var(--text)}
+  .fresh{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:8px;background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.2);font-size:12.5px;color:var(--muted);margin-bottom:16px}
+  .fresh.warn{background:rgba(251,191,36,.07);border-color:rgba(251,191,36,.28)}
+  .fresh .ico{font-family:var(--mono);font-weight:700;color:var(--green);font-size:14px}
+  .fresh.warn .ico{color:var(--amber)}
+
+  .method{margin-top:0;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  .method summary{cursor:pointer;padding:16px 18px;font-size:13.5px;font-weight:600;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .method summary::-webkit-details-marker{display:none}
+  .method summary::after{content:"+";color:var(--dim);font-family:var(--mono);font-size:16px}
+  .method[open] summary::after{content:"–"}
+  .method .body{padding:0 18px 20px;border-top:1px solid var(--line);padding-top:16px}
+  .method h3{font-size:12px;font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:16px 0 8px}
+  .method h3:first-child{margin-top:0}
+  .method p,.method li{font-size:13px;color:var(--muted);line-height:1.65}
+  .method ul{margin:0 0 0 18px}
+  .method li{margin-bottom:5px}
+  .method code{font-family:var(--mono);font-size:12px;background:var(--panel2);padding:1px 5px;border-radius:3px;color:var(--text)}
+  .method .eq{font-family:var(--mono);font-size:12.5px;color:var(--text);background:var(--panel2);padding:11px 13px;border-radius:6px;margin:8px 0;overflow-x:auto;white-space:nowrap}
+
+  footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:var(--dim);font-size:11.5px;font-family:var(--mono);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+
+  @media (max-width:640px){
+    .wrap{padding:0 14px 60px}
+    .hero-stats{grid-template-columns:repeat(2,1fr)}
+    .barrow{grid-template-columns:104px 1fr;gap:10px}
+    .barlabel{display:flex;flex-direction:column;line-height:1.3;font-size:11.5px}
+    .barlabel .g{display:block;margin-left:0;font-size:10px}
+    table{min-width:0}
+    thead{display:none}
+    tbody tr{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:3px 8px;padding:12px 14px;border-bottom:1px solid rgba(31,40,54,.6)}
+    tbody td{border:0;padding:0;text-align:left;white-space:normal}
+    td.rank{grid-area:1/1;width:auto}
+    td.name{grid-area:1/2;font-size:13px}
+    td[data-drag]{grid-area:1/3;justify-self:end}
+    td.livecell{grid-area:2/1/3/4;font-size:15px;margin-top:2px}
+    td.col-fy{grid-area:3/1/4/3;font-size:11.5px;color:var(--dim);margin-top:2px}
+    td.col-fy::before{content:"Full-year ";color:var(--dim)}
+    td.col-27{display:none}
+    td.col-pc{grid-area:3/3/4/4;justify-self:end;font-size:11.5px;color:var(--dim);margin-top:2px}
+    .cross{grid-template-columns:52px 1fr;gap:10px}
+    .cross .gap{grid-column:1/-1;text-align:left;padding-left:62px;margin-top:-4px}
+    .calrow{grid-template-columns:62px 1fr;gap:10px}
+    .calrow .cd{grid-column:1/-1;text-align:left;padding-left:72px;margin-top:-2px}
+    .next{grid-template-columns:1fr;gap:10px}
+    .next .cd{text-align:left;font-size:22px}
+    .recap-row{grid-template-columns:1fr auto auto;row-gap:2px}
+    .recap-row .v:nth-of-type(2){display:none}
+    nav button{font-size:12px;padding:10px 11px}
+    .prov td,.prov th{padding:8px 6px;font-size:11px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand"><span class="dot pulse"></span> Live GDP</div>
+    <div class="meta">
+      <span class="pill">IMF WEO · Oct 2026</span>
+      <span class="pill" id="fxpill">FX: loading…</span>
+    </div>
+  </div>
+
+  <nav role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="terminal" aria-selected="true">Terminal</button>
+    <button role="tab" data-tab="radar" aria-selected="false">Overtake radar<span class="cnt" id="cntRadar">0</span></button>
+    <button role="tab" data-tab="projections" aria-selected="false">Projections</button>
+    <button role="tab" data-tab="calendar" aria-selected="false">Calendar<span class="cnt" id="cntCal">0</span></button>
+    <button role="tab" data-tab="method" aria-selected="false">Sources</button>
+  </nav>
+
+  <!-- ============ TERMINAL ============ -->
+  <section class="panel" id="panel-terminal">
+    <div class="hero">
+      <div class="eyebrow" id="heroEyebrow">World output produced so far in 2026</div>
+      <div class="counter" id="worldCounter"><span class="cur">$</span>0</div>
+      <p class="hero-sub" id="heroSub">
+        An estimate, not a measurement. Annual GDP is spread across the calendar at a constant rate,
+        then valued at <b>today's exchange rates</b>.
+      </p>
+      <div class="hero-stats">
+        <div class="stat"><div class="k">Full-year 2026 estimate</div><div class="v" id="worldFY">—</div></div>
+        <div class="stat"><div class="k">Added per second</div><div class="v" id="worldPerSec">—</div></div>
+        <div class="stat"><div class="k">Added today</div><div class="v" id="worldToday">—</div></div>
+        <div class="stat"><div class="k">World real growth 2026</div><div class="v">3.3%</div></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Valuation basis">
+        <button data-mode="spot" aria-pressed="true">Spot USD</button>
+        <button data-mode="vintage" aria-pressed="false">IMF vintage USD</button>
+        <button data-mode="ppp" aria-pressed="false">PPP</button>
+      </div>
+      <span class="hint" id="modeHint">Valued at today's exchange rates</span>
+    </div>
+
+    <div class="card">
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Economy</th><th>Live YTD</th>
+              <th class="col-fy">Full-year 2026</th>
+              <th id="dragHead">FX drag</th>
+              <th class="col-27">2027 proj.</th><th class="col-pc">GDP/capita</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="hint" style="margin-top:10px;line-height:1.6" id="dragNote">
+      FX drag = how much today's exchange rate moves the dollar value of 2026 output, against the
+      2026 average rate the IMF converted at. <span class="note-star">*</span> Russia: the ECB
+      suspended rouble reference rates, so no live conversion is applied.
+    </p>
+
+    <section class="sec">
+      <h2>Why the dollar numbers disagree with the growth numbers</h2>
+      <p class="lede">
+        Real growth is what an economy actually produced. The dollar figure also carries prices and the
+        exchange rate. In 2026 those two pulled in opposite directions across the top ten — India grew
+        fastest and still shrank in dollars.
+      </p>
+      <div class="card">
+        <div class="legend">
+          <span><i class="sw" style="background:var(--green);opacity:.9"></i>Real growth</span>
+          <span><i class="sw" style="background:var(--blue);opacity:.75"></i>Prices + currency (adds)</span>
+          <span><i class="sw" style="background:var(--red);opacity:.75"></i>Prices + currency (subtracts)</span>
+          <span style="color:var(--dim)">Total = nominal change in USD, 2025 → 2026</span>
+        </div>
+        <div class="bars" id="bars"></div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ RADAR ============ -->
+  <section class="panel" id="panel-radar" hidden>
+    <section class="sec">
+      <h2>Overtake radar</h2>
+      <p class="lede">
+        Every ranking change the IMF's October 2026 projections contain, between now and 2031.
+        A crossing is reported only for years where both economies have a published figure — no
+        interpolation between gaps.
+      </p>
+      <div class="card" id="crossList"></div>
+    </section>
+
+    <section class="sec">
+      <h2>Head to head</h2>
+      <p class="lede">Pick any two economies to see the gap by year and when, on the IMF's path, it closes.</p>
+      <div class="pair">
+        <select id="pickA" aria-label="First economy"></select>
+        <span class="hint">vs</span>
+        <select id="pickB" aria-label="Second economy"></select>
+      </div>
+      <div class="card" style="padding:16px">
+        <div class="verdict" id="verdict"></div>
+        <div class="gapchart" id="gapchart"></div>
+        <p class="hint" style="margin-top:12px">Bars show the gap between the two. Above the line, the first economy is larger; below it, the second.</p>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ PROJECTIONS ============ -->
+  <section class="panel" id="panel-projections" hidden>
+    <section class="sec">
+      <h2>Projections, with the error the IMF has actually made</h2>
+      <p class="lede">
+        The band is not a guess: it is the spread of the same 2026 figure across three IMF editions —
+        April 2021, April 2026 and October 2026. That spread is the IMF's observed five-year revision
+        range, placed at the 2031 horizon and narrowed toward today by the square root of the distance.
+      </p>
+      <div class="pair">
+        <select id="fanPick" aria-label="Economy"></select>
+      </div>
+      <div class="card">
+        <div class="fanwrap" id="fanwrap"></div>
+        <div class="legend" style="padding:0 16px 14px">
+          <span><i class="sw" style="background:var(--green);opacity:.9"></i>IMF central path</span>
+          <span><i class="sw" style="background:rgba(52,211,153,.2);border:1px solid rgba(52,211,153,.4)"></i>Observed revision range, scaled by horizon</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>How far the 2026 number has moved</h2>
+      <p class="lede">
+        The same year, forecast three times. Where the gap is wide, the dollar figure is doing the
+        moving rather than the economy — Japan's 2026 estimate fell 34% between April 2021 and now.
+      </p>
+      <div class="card">
+        <div class="recap" id="vintageTable"></div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ CALENDAR ============ -->
+  <section class="panel" id="panel-calendar" hidden>
+    <section class="sec">
+      <h2>Release calendar</h2>
+      <p class="lede">
+        Confirmed dates come from each agency's own published schedule. Entries marked
+        <span class="tag es">expected</span> have no published date yet and show the usual window instead —
+        they carry no countdown.
+      </p>
+      <div class="next" id="nextRelease"></div>
+      <div class="card" id="calList"></div>
+    </section>
+
+    <section class="sec">
+      <h2>Recap: what the October 2026 edition changed</h2>
+      <p class="lede">
+        The most recent real release. Every figure below is the same 2026 GDP estimate, as published
+        six months apart.
+      </p>
+      <div class="card">
+        <div class="recap" id="recapTable"></div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ SOURCES ============ -->
+  <section class="panel" id="panel-method" hidden>
+    <section class="sec">
+      <h2>Provenance</h2>
+      <p class="lede">Every series on this page, where it came from, and when it was last true.</p>
+      <div id="freshBanner"></div>
+      <div class="card"><div class="tablewrap"><table class="prov" id="provTable"></table></div></div>
+    </section>
+
+    <section class="sec">
+      <details class="method" open>
+        <summary>Method, and what this model cannot do</summary>
+        <div class="body">
+          <h3>How the live number is calculated</h3>
+          <div class="eq">spotUSD = gdp2026_USD × ( fxBase2026 / fxSpot )</div>
+          <div class="eq">liveYTD = spotUSD × ( seconds elapsed in 2026 / seconds in 2026 )</div>
+          <p><code>fxBase2026</code> is the 2026 average rate, <code>fxSpot</code> the rate now. Both are
+          local currency per US dollar, so a stronger local currency raises the dollar value.</p>
+
+          <h3>How the projection band is built</h3>
+          <p>The IMF has published a 2026 figure in every edition since April 2021. This page holds three of
+          them. The half-range of those three, as a share of the latest, is the observed revision
+          spread — it measures how far a forecast made about five years ahead ended up from the mark.</p>
+          <p>That spread is placed at the 2031 horizon and scaled by the square root of the distance to it,
+          so 2027 carries about 45% of the full width (2027 ×0.45, 2028 ×0.63, 2029 ×0.77, 2030 ×0.89,
+          2031 ×1.0).</p>
+          <p>The square-root widening is a modelling choice, not a measured quantity — it assumes errors
+          accumulate like a random walk. Read the band as "how wrong this kind of forecast has been",
+          not as a probability interval. Japan's is the widest because the yen's fall, not its output,
+          is what moved its 2026 dollar figure.</p>
+
+          <h3>What is deliberately not modelled</h3>
+          <ul>
+            <li><b>Quarterly seasonality.</b> Output is spread evenly through the year. Q4 is usually the largest quarter, so an even spread understates the second half.</li>
+            <li><b>Fiscal-year effects.</b> India and Japan run April–March fiscal years, but the IMF standardises to calendar years in this series.</li>
+            <li><b>PPP is a different construct.</b> The PPP toggle switches to international dollars at purchasing power parity — it is not a currency conversion, which is why the FX drag column becomes a PPP/nominal multiple in that mode.</li>
+            <li><b>Revisions.</b> A "2026" figure published in October 2026 is an estimate. The October edition alone cut India's 2026 figure by $93 billion from April's.</li>
+            <li><b>The ticker is interpolation.</b> Statistics offices publish quarterly. Nothing here is measured in real time.</li>
+            <li><b>Gaps in the projection path.</b> France, Russia, Italy and Brazil have no published 2028, 2029 or 2031 figures in this dataset, so crossings involving them are detected only in years where both values exist.</li>
+          </ul>
+
+          <h3>Sources</h3>
+          <ul>
+            <li>IMF World Economic Outlook database, October 2026 — nominal GDP (NGDPD), real growth (NGDP_RPCH), GDP per capita, PPP GDP (PPPGDP), projections 2026–2031.</li>
+            <li>European Central Bank daily reference rates, via the Frankfurter API, fetched live in the browser.</li>
+            <li>U.S. Bureau of Economic Analysis, 2027 release schedule.</li>
+            <li>Eurostat euro indicators release calendar, 2027.</li>
+            <li>Ministry of Statistics and Programme Implementation, India — Advance Release Calendar 2026-27.</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+  </section>
+
+  <footer>
+    <span>Data: IMF WEO Oct 2026 · ECB reference rates · <span id="fxdate">—</span></span>
+    <span id="stamp">build 2.0 · 2026-12-08</span>
+  </footer>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   DATA BLOCK
+   Nominal GDP in billions of current US dollars.
+   ppp: PPP GDP 2026, billions of international dollars.
+   path: 2026..2031 nominal GDP projections; null = not published.
+   vintage: the 2026 figure as published in Apr 2021, Apr 2026, Oct 2026.
+   ============================================================ */
+const DATA = {
+  year: 2026,
+  vintage: "IMF World Economic Outlook, October 2026",
+  vintageDate: "2026-10-13",
+  nextEdition: "2027-04",
+  asOf: "2026-12-08",
+  world: { gdp2026: 127900, ppp: 224261.881, growth: 3.3 },
+  years: [2026, 2027, 2028, 2029, 2030, 2031],
+  countries: [
+    { code:"US", name:"United States",  ccy:"USD", gdp2026:32642.373, growth:2.33, nomYoy:5.8,  pc:95212,
+      ppp:32642.373, fxBase:1,        fxSpot:1,
+      path:[32642.373,34442,35877,37246,38605,39961], vintage:[27.66,32.38,32.64] },
+    { code:"CN", name:"China",          ccy:"CNY", gdp2026:21546.403, growth:4.47, nomYoy:9.8,  pc:15371,
+      ppp:44554.951, fxBase:6.76510,  fxSpot:6.6735,
+      path:[21546.403,22939,24235,25658,27081,28554], vintage:[24.13,20.85,21.55] },
+    { code:"DE", name:"Germany",        ccy:"EUR", gdp2026:5471.299,  growth:1.32, nomYoy:7.0,  pc:65699,
+      ppp:6550.995,  fxBase:0.871798, fxSpot:0.922,
+      path:[5471.299,5661,5822,5991,6154,6301], vintage:[5.25,5.45,5.47] },
+    { code:"JP", name:"Japan",          ccy:"JPY", gdp2026:4341.986,  growth:0.75, nomYoy:-2.5, pc:35400,
+      ppp:7324.055,  fxBase:158.415,  fxSpot:160.66,
+      path:[4341.986,4468,4647,4772,4879,4999], vintage:[6.53,4.38,4.34] },
+    { code:"GB", name:"United Kingdom", ccy:"GBP", gdp2026:4268.446,  growth:1.27, nomYoy:6.4,  pc:61108,
+      ppp:4783.102,  fxBase:0.746383, fxSpot:0.76978,
+      path:[4268.446,4489,4700,4933,5182,5442], vintage:[4.03,4.26,4.27] },
+    { code:"IN", name:"India",          ccy:"INR", gdp2026:4060.207,  growth:7.01, nomYoy:3.9,  pc:2750,
+      ppp:19192.617, fxBase:93.6833,  fxSpot:92.54,
+      path:[4060.207,4521,4996,5542,6130,6744], vintage:[4.53,4.15,4.06] },
+    { code:"FR", name:"France",         ccy:"EUR", gdp2026:3554.155,  growth:0.41, nomYoy:5.1,  pc:51448,
+      ppp:4756.403,  fxBase:0.871798, fxSpot:0.922,
+      path:[3554.155,3649,null,null,3970,null], vintage:[3.54,3.60,3.55] },
+    { code:"RU", name:"Russia",         ccy:"RUB", gdp2026:2861.156,  growth:0.87, nomYoy:11.2, pc:19953,
+      ppp:7542.897,  fxBase:null,     fxSpot:null,
+      path:[2861.156,2675,null,null,2630,null], vintage:[2.00,2.66,2.86] },
+    { code:"IT", name:"Italy",          ccy:"EUR", gdp2026:2701.737,  growth:0.78, nomYoy:5.9,  pc:45886,
+      ppp:3898.990,  fxBase:0.871798, fxSpot:0.922,
+      path:[2701.737,2772,null,null,2960,null], vintage:[2.45,2.74,2.70] },
+    { code:"BR", name:"Brazil",         ccy:"BRL", gdp2026:2654.761,  growth:2.18, nomYoy:16.4, pc:12397,
+      ppp:5266.506,  fxBase:5.21720,  fxSpot:5.7637,
+      path:[2654.761,2796,null,null,3220,null], vintage:[2.17,2.64,2.65] }
+  ]
+};
+
+/* Confirmed dates are from each agency's published schedule.
+   Expected entries have no published date: date is null and window is shown. */
+const CALENDAR = [
+  { date:"2027-01-07", cc:"IN", agency:"MoSPI",          event:"First Advance Estimates, FY 2026-27 GDP",            confirmed:true,  time:"—" },
+  { date:"2027-01-28", cc:"US", agency:"BEA",            event:"GDP Advance Estimate, Q4 2026 and Year 2026",        confirmed:true,  time:"08:30 ET" },
+  { date:"2027-01-29", cc:"EZ", agency:"Eurostat",       event:"GDP preliminary flash, Q4 2026",                     confirmed:true,  time:"10:00 UTC" },
+  { date:"2027-02-15", cc:"EZ", agency:"Eurostat",       event:"GDP flash with employment, Q4 2026",                 confirmed:true,  time:"10:00 UTC" },
+  { date:"2027-02-25", cc:"US", agency:"BEA",            event:"GDP Second Estimate, Q4 2026",                       confirmed:true,  time:"08:30 ET" },
+  { date:"2027-02-26", cc:"IN", agency:"MoSPI",          event:"Second Advance Estimates FY 2026-27, Quarterly GDP Q3, First Revised FY 2025-26", confirmed:true, time:"—" },
+  { date:"2027-03-05", cc:"EZ", agency:"Eurostat",       event:"GDP full estimate, Q4 2026",                         confirmed:true,  time:"10:00 UTC" },
+  { date:"2027-03-31", cc:"US", agency:"BEA",            event:"GDP Third Estimate, Q4 2026",                        confirmed:true,  time:"08:30 ET" },
+  { date:"2027-04-29", cc:"US", agency:"BEA",            event:"GDP Advance Estimate, Q1 2027",                      confirmed:true,  time:"08:30 ET" },
+  { date:"2027-04-30", cc:"EZ", agency:"Eurostat",       event:"GDP preliminary flash, Q1 2027",                     confirmed:true,  time:"09:00 UTC" },
+  { date:"2027-05-14", cc:"EZ", agency:"Eurostat",       event:"GDP flash with employment, Q1 2027",                 confirmed:true,  time:"09:00 UTC" },
+  { date:"2027-06-07", cc:"EZ", agency:"Eurostat",       event:"GDP full estimate, Q1 2027",                         confirmed:true,  time:"09:00 UTC" },
+  { date:"2027-07-29", cc:"US", agency:"BEA",            event:"GDP Advance Estimate, Q2 2027",                      confirmed:true,  time:"08:30 ET" },
+  { date:"2027-07-30", cc:"EZ", agency:"Eurostat",       event:"GDP preliminary flash, Q2 2027",                     confirmed:true,  time:"09:00 UTC" },
+  { date:"2027-10-28", cc:"US", agency:"BEA",            event:"GDP Advance Estimate, Q3 2027",                      confirmed:true,  time:"08:30 ET" },
+  { date:"2027-10-29", cc:"EZ", agency:"Eurostat",       event:"GDP preliminary flash, Q3 2027",                     confirmed:true,  time:"09:00 UTC" },
+  { date:null, cc:"CN", agency:"NBS",          event:"Q4 2026 and full-year GDP",          confirmed:false, window:"mid-January 2027",  short:"mid-Jan",   sortKey:"2027-01-18" },
+  { date:null, cc:"JP", agency:"Cabinet Office",event:"Q4 2026 first preliminary GDP",     confirmed:false, window:"mid-February 2027", short:"mid-Feb",   sortKey:"2027-02-16" },
+  { date:null, cc:"GB", agency:"ONS",          event:"Q4 2026 first estimate",             confirmed:false, window:"mid-February 2027", short:"mid-Feb",   sortKey:"2027-02-12" },
+  { date:null, cc:"BR", agency:"IBGE",         event:"Q4 2026 GDP",                        confirmed:false, window:"early March 2027",  short:"early-Mar", sortKey:"2027-03-05" }
+];
+
+/* ---------- formatting ---------- */
+const nf0 = new Intl.NumberFormat("en-US",{maximumFractionDigits:0});
+const nf1 = new Intl.NumberFormat("en-US",{minimumFractionDigits:1,maximumFractionDigits:1});
+const nf2 = new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtUSD  = n => "$" + nf0.format(n);
+const fmtPct  = (v,d) => (v>=0?"+":"") + (d===1?nf1.format(v):nf2.format(v)) + "%";
+const fmtT    = b => b>=1000 ? "$"+nf2.format(b/1000)+"T" : "$"+nf1.format(b)+"B";
+
+const YEAR = DATA.year;
+const T0 = Date.UTC(YEAR,0,1), T1 = Date.UTC(YEAR+1,0,1);
+const YEAR_MS = T1-T0, YEAR_SEC = YEAR_MS/1000;
+const yearFraction = now => Math.min(1,Math.max(0,(now-T0)/YEAR_MS));
+
+const state = { mode:"spot", fxLive:false, fxDate:null };
+
+/* ---------- maths ---------- */
+function spotUSD(c){
+  if (c.fxBase==null || c.fxSpot==null) return c.gdp2026;
+  return c.gdp2026 * (c.fxBase/c.fxSpot);
+}
+function fxDrag(c){
+  if (c.fxBase==null || c.fxSpot==null) return null;
+  return (c.fxBase/c.fxSpot - 1)*100;
+}
+function fullYearUSD(c){
+  if (state.mode==="ppp") return c.ppp;
+  if (state.mode==="spot") return spotUSD(c);
+  return c.gdp2026;
+}
+function worldFactor(){
+  let v=0,s=0;
+  for(const c of DATA.countries){ v+=c.gdp2026; s+=spotUSD(c); }
+  return v>0 ? s/v : 1;
+}
+function worldFullYear(){
+  if (state.mode==="ppp") return DATA.world.ppp;
+  if (state.mode==="spot") return DATA.world.gdp2026 * worldFactor();
+  return DATA.world.gdp2026;
+}
+const liveYTD = (c,now) => fullYearUSD(c)*yearFraction(now);
+
+/* ============================================================
+   TABS
+   ============================================================ */
+document.querySelectorAll('nav button[role="tab"]').forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll('nav button[role="tab"]').forEach(b =>
+      b.setAttribute("aria-selected", String(b===btn)));
+    document.querySelectorAll(".panel").forEach(p => {
+      p.hidden = p.id !== "panel-" + btn.dataset.tab;
+    });
+    window.scrollTo({top:0,behavior:"instant"});
+  });
+});
+
+/* ============================================================
+   TERMINAL
+   ============================================================ */
+const rowsEl = document.getElementById("rows");
+const barEl  = document.getElementById("bars");
+let liveCells = [];
+
+function buildRows(){
+  rowsEl.innerHTML = "";
+  liveCells = [];
+  DATA.countries.forEach((c,i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      `<td class="rank">${i+1}</td>` +
+      `<td class="name"><span class="chip">${c.code}</span>${c.name}</td>` +
+      `<td class="livecell" data-live="${c.code}">—</td>` +
+      `<td class="num col-fy muted" data-fy="${c.code}">—</td>` +
+      `<td data-drag="${c.code}"></td>` +
+      `<td class="num col-27 muted">${c.path[1]!=null?fmtT(c.path[1]):"—"}</td>` +
+      `<td class="num col-pc muted">$${nf0.format(c.pc)}</td>`;
+    rowsEl.appendChild(tr);
+    liveCells.push({code:c.code, cell:tr.querySelector(`[data-live="${c.code}"]`)});
+  });
+}
+
+function renderTerminal(){
+  DATA.countries.forEach(c => {
+    const fy = document.querySelector(`[data-fy="${c.code}"]`);
+    if (fy) fy.textContent = fmtT(fullYearUSD(c));
+
+    const dcell = document.querySelector(`[data-drag="${c.code}"]`);
+    if (!dcell) return;
+
+    if (state.mode === "ppp"){
+      const mult = c.ppp / c.gdp2026;
+      dcell.innerHTML = `<span class="badge neu">×${nf2.format(mult)}</span>`;
+    } else {
+      const d = fxDrag(c);
+      if (d === null) dcell.innerHTML = `<span class="badge na">n/a<span class="note-star">*</span></span>`;
+      else dcell.innerHTML = `<span class="badge ${d>=0?"up":"down"}">${fmtPct(d,2)}</span>`;
+    }
+
+    const live = document.querySelector(`[data-live="${c.code}"]`);
+    if (live) live.title = `IMF WEO Oct 2026 · NGDPD · 2026 estimate` +
+      (state.mode==="spot" && c.fxSpot ? ` · ECB spot ${DATA.asOf}` : "");
+  });
+
+  const w = worldFullYear();
+  document.getElementById("worldFY").textContent = fmtT(w);
+  document.getElementById("worldPerSec").textContent = fmtUSD(w*1e9/YEAR_SEC);
+
+  document.getElementById("dragHead").textContent = state.mode==="ppp" ? "PPP / nominal" : "FX drag";
+
+  const hints = {
+    spot:    "Valued at today's exchange rates",
+    vintage: "Valued at the IMF's 2026 average rate",
+    ppp:     "International dollars at purchasing power parity — no currency conversion"
+  };
+  document.getElementById("modeHint").textContent = hints[state.mode];
+
+  document.getElementById("heroEyebrow").textContent =
+    state.mode==="ppp" ? "World output produced so far in 2026, at PPP"
+                       : "World output produced so far in 2026";
+
+  document.getElementById("dragNote").innerHTML = state.mode==="ppp"
+    ? `The multiple shows how much larger each economy is at purchasing power parity than at market
+       rates. India's output is <b>4.7×</b> larger in PPP terms; Germany's is 1.2×. This is a price-level
+       adjustment, not an exchange rate.`
+    : `FX drag = how much today's exchange rate moves the dollar value of 2026 output, against the
+       2026 average rate the IMF converted at. <span class="note-star">*</span> Russia: the ECB
+       suspended rouble reference rates, so no live conversion is applied.`;
+}
+
+let lastFrame = 0;
+function tick(){
+  const now = Date.now();
+  if (now - lastFrame > 45){
+    lastFrame = now;
+    const frac = yearFraction(now);
+    const wy = worldFullYear()*1e9*frac;
+    document.getElementById("worldCounter").innerHTML =
+      `<span class="cur">$</span>` + nf0.format(Math.floor(wy));
+
+    const todayFrac = (now % 86400000)/86400000;
+    document.getElementById("worldToday").textContent =
+      fmtUSD(worldFullYear()*1e9/365*todayFrac);
+
+    for (const item of liveCells){
+      const c = DATA.countries.find(x=>x.code===item.code);
+      item.cell.textContent = fmtUSD(liveYTD(c,now)*1e9);
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+function buildBars(){
+  const vals = DATA.countries.map(c=>c.nomYoy);
+  const maxAbs = Math.max(...vals.map(Math.abs),1);
+  const ZERO = 18, SCALE = 74/maxAbs;
+  barEl.innerHTML = "";
+  DATA.countries.forEach(c => {
+    const real = c.growth, drag = c.nomYoy - c.growth;
+    const realW = Math.abs(real)*SCALE, dragW = Math.abs(drag)*SCALE;
+    const realLeft = ZERO;
+    const dragLeft = drag>=0 ? ZERO+realW : ZERO+realW-dragW;
+    const row = document.createElement("div");
+    row.className = "barrow";
+    row.innerHTML =
+      `<div class="barlabel">${c.name}<span class="g">${fmtPct(c.nomYoy,1)}</span></div>
+       <div class="track">
+         <div class="zero" style="left:${ZERO}%"></div>
+         <div class="seg-real" style="left:${realLeft}%;width:${realW}%"></div>
+         <div class="seg-drag ${drag>=0?"pos":"neg"}" style="left:${dragLeft}%;width:${dragW}%"></div>
+       </div>`;
+    barEl.appendChild(row);
+  });
+}
+
+/* ============================================================
+   RADAR
+   ============================================================ */
+function buildCrossings(){
+  const out = [];
+  const C = DATA.countries;
+  for (let i=0;i<C.length;i++){
+    for (let j=0;j<C.length;j++){
+      if (i===j) continue;
+      const a = C[i], b = C[j];
+      let prev = null;
+      for (let k=0;k<DATA.years.length;k++){
+        const av = a.path[k], bv = b.path[k];
+        if (av==null || bv==null) continue;
+        const diff = av - bv;
+        if (prev !== null && prev < 0 && diff > 0){
+          out.push({ year:DATA.years[k], a, b, av, bv, gap:av-bv });
+        }
+        prev = diff;
+      }
+    }
+  }
+  return out;
+}
+
+function renderRadar(){
+  const crossings = buildCrossings();
+  // Sort by year, then by the passing economy's 2026 rank so the largest
+  // economies lead each year rather than the alphabetical order of the loop.
+  const rank2026 = c => DATA.countries.slice()
+    .sort((x,y)=>y.gdp2026-x.gdp2026).findIndex(x=>x.code===c.code);
+  crossings.sort((p,q) => p.year - q.year || rank2026(p.a) - rank2026(q.a) || q.gap - p.gap);
+
+  document.getElementById("cntRadar").textContent = crossings.length;
+  const el = document.getElementById("crossList");
+  if (!crossings.length){ el.innerHTML = `<div style="padding:18px" class="hint">No crossings detected.</div>`; return; }
+
+  el.innerHTML = crossings.map(x => `
+    <div class="cross">
+      <div class="yr">${x.year}<small>IMF PROJ</small></div>
+      <div class="what"><em>${x.a.name}</em> passes ${x.b.name}
+        <span class="sub">${fmtT(x.av)} vs ${fmtT(x.bv)}</span></div>
+      <div class="gap">+${nf1.format(x.gap)}B</div>
+    </div>`).join("");
+
+  const A = document.getElementById("pickA"), B = document.getElementById("pickB");
+  const opts = DATA.countries.map(c=>`<option value="${c.code}">${c.name}</option>`).join("");
+  A.innerHTML = opts; B.innerHTML = opts;
+  A.value = "IN"; B.value = "JP";
+  A.onchange = B.onchange = renderPair;
+  renderPair();
+}
+
+function renderPair(){
+  const a = DATA.countries.find(c=>c.code===document.getElementById("pickA").value);
+  const b = DATA.countries.find(c=>c.code===document.getElementById("pickB").value);
+  const v = document.getElementById("verdict");
+  const ch = document.getElementById("gapchart");
+
+  if (a.code === b.code){
+    v.innerHTML = "Pick two different economies.";
+    ch.innerHTML = "";
+    return;
+  }
+
+  let crossYear = null, lastKnown = null;
+  for (let k=0;k<DATA.years.length;k++){
+    const av=a.path[k], bv=b.path[k];
+    if (av==null||bv==null) continue;
+    const d = av-bv;
+    if (lastKnown!==null && lastKnown<0 && d>0) crossYear = DATA.years[k];
+    lastKnown = d;
+  }
+
+  const nowA = a.path[0], nowB = b.path[0];
+  let msg;
+  if (nowA > nowB){
+    msg = `<b>${a.name}</b> is already larger — ${fmtT(nowA)} against ${fmtT(nowB)} in 2026. No crossing ahead on this path.`;
+  } else if (crossYear){
+    const k = DATA.years.indexOf(crossYear);
+    msg = `<b>${a.name}</b> passes ${b.name} in <b>${crossYear}</b> — ${fmtT(a.path[k])} against ${fmtT(b.path[k])}, a gap of ${nf1.format(a.path[k]-b.path[k])}B.`;
+  } else {
+    msg = `<b>${a.name}</b> does not overtake ${b.name} on the published path. In 2026 the gap is ${nf1.format(nowB-nowA)}B.`;
+  }
+  const gaps = DATA.years.map((y,k)=>{
+    if (a.path[k]==null||b.path[k]==null) return null;
+    return a.path[k]-b.path[k];
+  });
+  const hasGaps = gaps.some(g=>g===null);
+  if (hasGaps) msg += ` <span class="muted">Some years have no published figure for one of the two.</span>`;
+  v.innerHTML = msg;
+
+  // Diverging bars around zero: above the line A is larger, below B is larger.
+  const maxAbs = Math.max(...gaps.map(g=>g==null?0:Math.abs(g)),1);
+  ch.innerHTML = DATA.years.map((y,k)=>{
+    const g = gaps[k];
+    if (g == null){
+      return `<div class="gapcol" title="${y}: no published figure">
+        <div class="gaphalf top"><div class="gbar none"></div></div>
+        <div class="gapzero"></div>
+        <div class="gaphalf bot"><div class="gbar none"></div></div>
+        <div class="y">${y}</div><div class="v">—</div></div>`;
+    }
+    const h = Math.max(1, Math.abs(g)/maxAbs*100);
+    const up = g > 0;
+    return `<div class="gapcol" title="${y}: ${fmtT(a.path[k])} vs ${fmtT(b.path[k])}">
+      <div class="gaphalf top"><div class="gbar pos" style="height:${up?h:0}%"></div></div>
+      <div class="gapzero"></div>
+      <div class="gaphalf bot"><div class="gbar neg" style="height:${up?0:h}%"></div></div>
+      <div class="y">${y}</div>
+      <div class="v">${g>0?"+":""}${Math.abs(g)>=1000 ? nf1.format(g/1000)+"T" : nf0.format(g)+"B"}</div></div>`;
+  }).join("");
+}
+
+/* ============================================================
+   PROJECTIONS
+   ============================================================ */
+function halfRange(c){
+  const v = c.vintage.map(x=>x*1000);
+  const mx = Math.max(...v), mn = Math.min(...v);
+  return (mx/mn - 1)/2;
+}
+
+// The vintage spread measures a forecast made ~5 years ahead (Apr 2021 -> the 2026
+// figure). Scale it as sqrt(h/5) so the full spread sits at the 2031 horizon and a
+// one-year-ahead band carries about 45% of it.
+const HORIZON = 5;
+const bandAt = (k, hr) => k === 0 ? 0 : hr * Math.sqrt(k / HORIZON);
+
+function renderProjections(){
+  const sel = document.getElementById("fanPick");
+  sel.innerHTML = DATA.countries.map(c=>`<option value="${c.code}">${c.name}</option>`).join("");
+  sel.value = "IN";
+  sel.onchange = () => drawFan(sel.value);
+  drawFan("IN");
+
+  let rt;
+  window.addEventListener("resize", () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => drawFan(sel.value), 150);
+  });
+
+  // vintage table
+  const el = document.getElementById("vintageTable");
+  const rows = DATA.countries.map(c=>{
+    const [a,b,d] = c.vintage;
+    const chg = (d/a-1)*100;
+    return `<div class="recap-row">
+      <div class="n"><span class="chip">${c.code}</span>${c.name}</div>
+      <div class="v">$${nf1.format(a)}T</div>
+      <div class="v">$${nf1.format(d)}T</div>
+      <div class="v"><span class="badge ${chg>=0?"up":"down"}">${fmtPct(chg,1)}</span></div>
+    </div>`;
+  }).join("");
+  el.innerHTML = `<div class="recap-row" style="border-bottom:1px solid var(--line);padding-bottom:8px">
+      <div class="n" style="font-size:11px;color:var(--dim);font-family:var(--mono);letter-spacing:.07em">ECONOMY</div>
+      <div class="v" style="font-size:10px;color:var(--dim)">APR 2021</div>
+      <div class="v" style="font-size:10px;color:var(--dim)">OCT 2026</div>
+      <div class="v" style="font-size:10px;color:var(--dim)">CHANGE</div>
+    </div>` + rows;
+}
+
+function drawFan(code){
+  const c = DATA.countries.find(x=>x.code===code);
+  const hr = halfRange(c);
+  const narrow = window.innerWidth < 640;
+  const W = narrow ? 372 : 720, H = narrow ? 232 : 260;
+  const L = narrow ? 40 : 64, R = narrow ? 14 : 24;
+  const T = narrow ? 26 : 24, B = narrow ? 34 : 42;
+  const FS = narrow ? 11 : 10;
+  const iw = W-L-R, ih = H-T-B;
+  const pts = c.path.map((v,k)=> v==null ? null : {
+    year: DATA.years[k], val: v,
+    b: bandAt(k, hr),
+    lo: v*(1-bandAt(k,hr)), hi: v*(1+bandAt(k,hr))
+  });
+  const known = pts.filter(Boolean);
+  const allVals = known.flatMap(p=>[p.lo,p.hi]);
+  const vmin = Math.min(...allVals)*0.97, vmax = Math.max(...allVals)*1.03;
+  const x = i => L + (i/(DATA.years.length-1))*iw;
+  const y = v => T + ih - ((v-vmin)/(vmax-vmin))*ih;
+
+  const line = known.map(p=>`${x(DATA.years.indexOf(p.year))},${y(p.val)}`).join(" ");
+  const bandTop = known.map(p=>`${x(DATA.years.indexOf(p.year))},${y(p.hi)}`).join(" ");
+  const bandBot = known.slice().reverse().map(p=>`${x(DATA.years.indexOf(p.year))},${y(p.lo)}`).join(" ");
+
+  const gridN = narrow ? 3 : 5;
+  const grid = Array.from({length:gridN},(_,i)=>i/(gridN-1)).map(f=>{
+    const v = vmin + (vmax-vmin)*f, yy = y(v);
+    return `<line class="fan-grid" x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}"/>
+            <text class="fan-lbl" style="font-size:${FS}px" x="${L-6}" y="${yy+3.5}" text-anchor="end">${nf1.format(v/1000)}T</text>`;
+  }).join("");
+
+  const axis = DATA.years.map((yr,i)=>
+    `<text class="fan-lbl" style="font-size:${FS}px" x="${x(i)}" y="${H-14}" text-anchor="middle">${yr}</text>`).join("");
+
+  const dots = known.map(p=>{
+    const i = DATA.years.indexOf(p.year);
+    return `<circle class="fan-dot" cx="${x(i)}" cy="${y(p.val)}" r="${narrow?2.5:3}"/>
+            <text class="fan-val" style="font-size:${FS+1}px" x="${x(i)}" y="${y(p.val)-9}" text-anchor="middle">${nf1.format(p.val/1000)}T</text>`;
+  }).join("");
+
+  document.getElementById("fanwrap").innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${c.name} projected GDP to 2031 with revision band">
+      ${grid}
+      <polygon class="fan-band" points="${bandTop} ${bandBot}"/>
+      <polyline class="fan-line" points="${line}"/>
+      ${dots}${axis}
+      <line class="fan-axis" x1="${L}" y1="${T+ih}" x2="${W-R}" y2="${T+ih}"/>
+    </svg>`;
+}
+
+/* ============================================================
+   CALENDAR
+   ============================================================ */
+function parseDate(s){ const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d); }
+
+function renderCalendar(){
+  const now = new Date();
+  const sorted = CALENDAR.slice().sort((a,b)=>
+    (a.date||a.sortKey).localeCompare(b.date||b.sortKey));
+
+  const upcoming = sorted.filter(e => {
+    const d = parseDate(e.date || e.sortKey);
+    return d >= new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  });
+  document.getElementById("cntCal").textContent = upcoming.length;
+
+  // next confirmed release
+  const next = upcoming.find(e=>e.confirmed);
+  const nx = document.getElementById("nextRelease");
+  if (next){
+    const d = parseDate(next.date);
+    const days = Math.ceil((d - new Date(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);
+    nx.innerHTML = `
+      <div>
+        <div class="k">Next confirmed GDP release</div>
+        <div class="t">${next.agency} — ${next.event}</div>
+        <div class="s">${d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"})}${next.time&&next.time!=="—"?" · "+next.time:""}</div>
+      </div>
+      <div class="cd">${days}<small>${days===1?"DAY":"DAYS"}</small></div>`;
+  } else {
+    nx.innerHTML = `<div><div class="k">Next confirmed release</div><div class="t">None scheduled in this dataset</div></div>`;
+  }
+
+  document.getElementById("calList").innerHTML = sorted.map(e=>{
+    const isPast = e.date ? parseDate(e.date) < new Date(now.getFullYear(),now.getMonth(),now.getDate()) : false;
+    let dateCell, cdCell;
+    if (e.confirmed){
+      const d = parseDate(e.date);
+      dateCell = `<b>${d.getDate()} ${d.toLocaleDateString("en-GB",{month:"short"})}</b>${d.getFullYear()}`;
+      const days = Math.ceil((d - new Date(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);
+      cdCell = isPast ? `<span class="muted">passed</span>` : (days===0 ? "today" : `in ${days}d`);
+    } else {
+      dateCell = `<b>${e.short}</b>${e.window.split(" ").slice(-1)[0]}`;
+      cdCell = `<span class="muted" title="${e.window}">no date yet</span>`;
+    }
+    return `<div class="calrow ${isPast?"past":""}">
+      <div class="d">${dateCell}</div>
+      <div class="e">${e.event}<span class="ag">${e.agency}</span>
+        <span class="tag ${e.confirmed?"cf":"es"}">${e.confirmed?"confirmed":"expected"}</span></div>
+      <div class="cd ${e.confirmed?"":"est"}">${cdCell}</div>
+    </div>`;
+  }).join("");
+
+  // recap: Apr 2026 -> Oct 2026
+  const rec = DATA.countries.map(c=>{
+    const apr = c.vintage[1]*1000, oct = c.vintage[2]*1000;
+    const chg = (oct/apr-1)*100;
+    return `<div class="recap-row">
+      <div class="n"><span class="chip">${c.code}</span>${c.name}</div>
+      <div class="v">$${nf1.format(apr/1000)}T</div>
+      <div class="v">$${nf1.format(oct/1000)}T</div>
+      <div class="v"><span class="badge ${chg>=0?"up":"down"}">${fmtPct(chg,1)}</span></div>
+    </div>`;
+  }).join("");
+  document.getElementById("recapTable").innerHTML =
+    `<div class="recap-row" style="border-bottom:1px solid var(--line);padding-bottom:8px">
+      <div class="n" style="font-size:11px;color:var(--dim);font-family:var(--mono);letter-spacing:.07em">2026 ESTIMATE</div>
+      <div class="v" style="font-size:10px;color:var(--dim)">APR 2026</div>
+      <div class="v" style="font-size:10px;color:var(--dim)">OCT 2026</div>
+      <div class="v" style="font-size:10px;color:var(--dim)">CHANGE</div>
+    </div>` + rec;
+}
+
+/* ============================================================
+   PROVENANCE
+   ============================================================ */
+function renderProvenance(){
+  const now = new Date();
+  const pub = parseDate(DATA.vintageDate);
+  const days = Math.floor((now - pub)/86400000);
+  const stale = days > 210;
+  const banner = document.getElementById("freshBanner");
+  banner.className = "fresh" + (stale ? " warn" : "");
+  banner.innerHTML = `<span class="ico">${stale?"!":"✓"}</span>
+    <span>${stale
+      ? `This vintage is ${days} days old. A newer World Economic Outlook may have been published — check before relying on these figures.`
+      : `Current. Published ${days} days ago; the next edition is expected around ${DATA.nextEdition}.`
+    }</span>`;
+
+  const rows = [
+    ["Nominal GDP 2026, 2027",   "NGDPD",     "IMF WEO, October 2026", DATA.vintageDate, "Baked into the page"],
+    ["Nominal GDP 2028–2031",    "NGDPD",     "IMF WEO, October 2026", DATA.vintageDate, "Baked into the page"],
+    ["Real GDP growth 2026",     "NGDP_RPCH", "IMF WEO, October 2026", DATA.vintageDate, "Baked into the page"],
+    ["GDP per capita 2026",      "NGDPDPC",   "IMF WEO, October 2026", DATA.vintageDate, "Baked into the page"],
+    ["GDP at PPP 2026",          "PPPGDP",    "IMF WEO, October 2026", DATA.vintageDate, "Baked into the page"],
+    ["Prior vintages (2021, 2026)", "NGDPD",  "IMF WEO, April 2021 and April 2026", "2026-10-13", "Baked into the page"],
+    ["Spot exchange rates",      "—",         "ECB daily reference rates", state.fxDate || DATA.asOf, state.fxLive ? "Live, this browser" : "Cached fallback"],
+    ["2026 baseline FX",         "—",         "ECB, six observations across 2026", "2026-12-08", "Precomputed mean"],
+    ["Release dates",            "—",         "BEA, Eurostat, MoSPI schedules", "2026-12-08", "Baked into the page"]
+  ];
+  document.getElementById("provTable").innerHTML =
+    `<thead><tr><th>Series</th><th>ID</th><th>Source</th><th>Vintage</th><th>Status</th></tr></thead><tbody>` +
+    rows.map(r=>`<tr><td>${r[0]}</td><td><code>${r[1]}</code></td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join("") +
+    `</tbody>`;
+}
+
+/* ============================================================
+   LIVE FX
+   ============================================================ */
+async function loadFX(){
+  const pill = document.getElementById("fxpill");
+  try {
+    const res = await fetch("https://api.frankfurter.app/latest?from=USD",{cache:"no-store"});
+    if (!res.ok) throw new Error("HTTP "+res.status);
+    const j = await res.json();
+    let applied = 0;
+    for (const c of DATA.countries){
+      if (c.ccy==="USD" || c.ccy==="RUB") continue;
+      const r = j.rates[c.ccy];
+      if (typeof r==="number" && r>0){ c.fxSpot = r; applied++; }
+    }
+    state.fxLive = true;
+    state.fxDate = j.date;
+    pill.className = "pill live";
+    pill.textContent = "FX live · " + j.date;
+    document.getElementById("fxdate").textContent = "FX " + j.date + " (live)";
+    if (applied < 8){ pill.className = "pill stale"; pill.textContent = "FX partial · " + j.date; }
+  } catch (e){
+    state.fxLive = false;
+    pill.className = "pill stale";
+    pill.textContent = "FX cached · " + DATA.asOf;
+    document.getElementById("fxdate").textContent = "FX " + DATA.asOf + " (cached)";
+    console.warn("Live FX unavailable, using baked 8 Dec 2026 rates:", e.message);
+  }
+  renderTerminal();
+  renderProvenance();
+}
+
+/* ============================================================
+   MODE
+   ============================================================ */
+document.querySelectorAll('.seg button[data-mode]').forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.mode = btn.dataset.mode;
+    document.querySelectorAll('.seg button[data-mode]').forEach(b =>
+      b.setAttribute("aria-pressed", String(b===btn)));
+    renderTerminal();
+  });
+});
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+buildRows();
+buildBars();
+renderTerminal();
+renderRadar();
+renderProjections();
+renderCalendar();
+renderProvenance();
+requestAnimationFrame(tick);
+loadFX();
+</script>
+</body>
+</html>
