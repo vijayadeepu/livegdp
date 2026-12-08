@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live GDP — output, currency drag, overtakes and projections</title>
-<meta name="description" content="Live GDP for the ten largest economies from IMF WEO October 2026, with live exchange rates, currency drag, overtake radar, revision-based projection bands and a release calendar.">
+<title>Live GDP — 56 economies, currency drag, overtakes and projections</title>
+<meta name="description" content="Live GDP for 56 economies from IMF WEO October 2026: live exchange rates, currency drag, published projections, clearly labeled trend scenarios, a release calendar and downloadable data.">
 <style>
   :root{
     --bg:#080b11; --panel:#0f141d; --panel2:#141a25; --line:#1f2836;
@@ -141,6 +141,7 @@
   .seg-drag.neg{background:var(--red)}
   .legend{display:flex;gap:18px;flex-wrap:wrap;padding:0 18px 16px;font-size:11.5px;color:var(--muted);font-family:var(--mono)}
   .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend span[hidden]{display:none}
   .sw{width:9px;height:9px;border-radius:2px;display:inline-block}
 
   /* ---------- radar ---------- */
@@ -183,16 +184,33 @@
   .gapcol .y{text-align:center;font-family:var(--mono);font-size:9.5px;color:var(--dim);padding-top:6px}
   .gapcol .v{text-align:center;font-family:var(--mono);font-size:9px;color:var(--muted);padding-top:2px;white-space:nowrap;overflow:hidden}
 
+  .pair-chart{margin-top:16px}
+  .pair-grid{stroke:rgba(31,40,54,.7);stroke-width:1;stroke-dasharray:2 4}
+  .pair-axis{stroke:var(--line);stroke-width:1}
+  .pair-boundary{stroke:rgba(251,191,36,.65);stroke-width:1;stroke-dasharray:3 4}
+  .pair-imf,.fan-imf{fill:none;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+  .pair-scenario,.fan-scenario{fill:none;stroke-width:2.4;stroke-dasharray:7 5;stroke-linejoin:round;stroke-linecap:round}
+  .pair-dot{stroke:var(--bg);stroke-width:1.5}
+  .pair-lbl,.fan-scenario-lbl{fill:var(--dim);font-family:var(--mono);font-size:10px}
+  .pair-legend{display:flex;gap:12px 18px;flex-wrap:wrap;padding:8px 0 0;font-size:11px;color:var(--muted);font-family:var(--mono)}
+  .pair-legend span{display:inline-flex;align-items:center;gap:6px}
+  .line-key{display:inline-block;width:18px;border-top:2px solid currentColor}
+  .line-key.dashed{border-top-style:dashed}
+
   /* ---------- fan chart ---------- */
   .fanwrap{padding:10px 16px 6px}
   svg{display:block;width:100%;height:auto;overflow:visible}
   .fan-axis{stroke:var(--line);stroke-width:1}
   .fan-grid{stroke:rgba(31,40,54,.7);stroke-width:1;stroke-dasharray:2 4}
   .fan-band{fill:rgba(52,211,153,.13);stroke:rgba(52,211,153,.35);stroke-width:1}
-  .fan-line{fill:none;stroke:var(--green);stroke-width:2.2;stroke-linejoin:round}
+  .fan-imf{stroke:var(--green)}
+  .fan-scenario{stroke:var(--green)}
   .fan-dot{fill:var(--green)}
+  .fan-scenario-dot{fill:var(--bg);stroke:var(--green);stroke-width:2}
   .fan-lbl{fill:var(--dim);font-family:var(--mono);font-size:10px}
   .fan-val{fill:var(--text);font-family:var(--mono);font-size:11px;font-weight:600}
+  .fan-scenario-lbl{fill:var(--amber);font-size:9px}
+  .fan-boundary{stroke:rgba(251,191,36,.65);stroke-width:1;stroke-dasharray:3 4}
 
   /* ---------- calendar ---------- */
   .next{
@@ -262,6 +280,56 @@
   .method .eq{font-family:var(--mono);font-size:12.5px;color:var(--text);background:var(--panel2);padding:11px 13px;border-radius:6px;margin:8px 0;overflow-x:auto;white-space:nowrap}
 
   footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:var(--dim);font-size:11.5px;font-family:var(--mono);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+
+  /* ---------- search + downloads ---------- */
+  .searchbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+  .searchbar input{
+    font:inherit;font-size:13px;background:var(--panel);color:var(--text);border:1px solid var(--line);
+    border-radius:7px;padding:8px 12px;min-width:220px;flex:1;max-width:340px;
+  }
+  .searchbar input:focus{outline:2px solid rgba(52,211,153,.4);outline-offset:1px}
+  .searchbar input::placeholder{color:var(--dim)}
+  .btn{
+    font:inherit;font-size:12.5px;font-weight:550;color:var(--text);background:var(--panel2);
+    border:1px solid var(--line);border-radius:7px;padding:8px 13px;cursor:pointer;white-space:nowrap;
+  }
+  .btn:hover{border-color:rgba(132,148,169,.5);background:#1a2130}
+  .btn.primary{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.35);color:var(--green)}
+  .dl{display:flex;gap:10px;flex-wrap:wrap;padding:16px 18px}
+  a.clink{color:inherit;text-decoration:none}
+  a.clink:hover{color:var(--green)}
+
+  /* ---------- country page ---------- */
+  .cpage{display:grid;gap:18px}
+  .chead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .chead h1{font-size:26px;font-weight:650;letter-spacing:-.02em}
+  .chead .rk{font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .cbig{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:clamp(24px,5vw,38px);font-weight:600;color:#fff;letter-spacing:-.02em}
+  .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .cgrid .stat .v.small{font-size:13.5px}
+  .cback{font-size:12.5px;color:var(--muted);text-decoration:none;font-family:var(--mono)}
+  .cback:hover{color:var(--green)}
+  .cnote{font-size:12.5px;color:var(--dim);line-height:1.6}
+  .vrow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 18px;border-bottom:1px solid rgba(31,40,54,.5);font-size:13px}
+  .vrow:last-child{border-bottom:0}
+  .vrow .vv{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--text)}
+  .vrow .vd{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:10px}
+  .pathtbl{width:100%;border-collapse:collapse;font-size:12.5px;min-width:0}
+  .pathtbl th{text-align:right;font-size:10px;font-family:var(--mono);color:var(--dim);padding:8px 10px;border-bottom:1px solid var(--line);font-weight:500}
+  .pathtbl th:first-child{text-align:left}
+  .pathtbl td{text-align:right;padding:9px 10px;border-bottom:1px solid rgba(31,40,54,.6);font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .pathtbl td:first-child{text-align:left;font-family:var(--sans);color:var(--muted)}
+  .viz-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+  .viz-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+  .viz-card h3{font-size:13px;margin-bottom:4px}
+  .viz-card p{font-size:11.5px;color:var(--muted);margin-bottom:10px}
+  .viz svg{min-height:170px}
+  .viz text{fill:var(--muted);font:10px var(--mono)}
+  .viz .axis{stroke:var(--line);stroke-width:1}
+  .viz .dot{fill:var(--green);opacity:.8}
+  .viz .bar{fill:var(--blue);opacity:.8}
+  .viz .bar.neg{fill:var(--red)}
+  @media(max-width:700px){.viz-grid{grid-template-columns:1fr}}
 
   @media (max-width:640px){
     .wrap{padding:0 14px 60px}
@@ -339,6 +407,11 @@
       <span class="hint" id="modeHint">Valued at today's exchange rates</span>
     </div>
 
+    <div class="searchbar">
+      <input id="q" type="search" placeholder="Filter 56 economies…" aria-label="Filter economies">
+      <span class="hint" id="qcount">56 shown</span>
+    </div>
+
     <div class="card">
       <div class="tablewrap">
         <table>
@@ -377,6 +450,19 @@
         <div class="bars" id="bars"></div>
       </div>
     </section>
+
+    <section class="sec">
+      <h2>Economies at a glance</h2>
+      <p class="lede">Five additional views of the estimates, income levels, exchange-rate effects, and forecast revisions. Hover or focus a mark for its value.</p>
+      <div class="viz-grid">
+        <article class="viz-card"><h3>GDP size ranking</h3><p>2026 nominal GDP, IMF vintage, top 15 economies · USD trillions</p><div class="viz" id="viz-size"></div></article>
+        <article class="viz-card"><h3>Growth and income</h3><p>Real GDP growth versus GDP per capita · each dot is an economy</p><div class="viz" id="viz-growth"></div></article>
+        <article class="viz-card"><h3>Currency effect on GDP</h3><p>Spot exchange rate versus IMF baseline · currencies with available rates</p><div class="viz" id="viz-fx"></div></article>
+        <article class="viz-card"><h3>PPP uplift</h3><p>PPP GDP divided by nominal GDP · top 15 economies</p><div class="viz" id="viz-ppp"></div></article>
+        <article class="viz-card"><h3>IMF estimate revisions</h3><p>2026 GDP estimate: April 2026 to October 2026 · economies with vintage data</p><div class="viz" id="viz-revision"></div></article>
+        <article class="viz-card"><h3>GDP added each year by country</h3><p>Year-over-year change in nominal GDP, current US$ (trillions). Colored lines show the ten tracked economies. World Bank WDI 2000–2025; IMF WEO estimate for 2026. Includes price and FX effects.</p><div class="viz" id="viz-annual"></div></article>
+      </div>
+    </section>
   </section>
 
   <!-- ============ RADAR ============ -->
@@ -384,16 +470,15 @@
     <section class="sec">
       <h2>Overtake radar</h2>
       <p class="lede">
-        Every ranking change the IMF's October 2026 projections contain, between now and 2031.
-        A crossing is reported only for years where both economies have a published figure — no
-        interpolation between gaps.
+        IMF-published comparisons run through 2031. Complete published paths extend to 2050 as trend
+        scenarios, not IMF forecasts; incomplete paths are not extended and gaps break comparisons.
       </p>
       <div class="card" id="crossList"></div>
     </section>
 
     <section class="sec">
       <h2>Head to head</h2>
-      <p class="lede">Pick any two economies to see the gap by year and when, on the IMF's path, it closes.</p>
+      <p class="lede">The line compares IMF-published values through 2031. Complete paths extend to 2050 at each economy's 2026–2031 nominal-dollar CAGR; dashed segments are scenarios, not IMF forecasts. Missing values break the comparison.</p>
       <div class="pair">
         <select id="pickA" aria-label="First economy"></select>
         <span class="hint">vs</span>
@@ -401,8 +486,10 @@
       </div>
       <div class="card" style="padding:16px">
         <div class="verdict" id="verdict"></div>
+        <p class="hint" style="margin:14px 0 0">Published-path gap (2026–2031)</p>
         <div class="gapchart" id="gapchart"></div>
-        <p class="hint" style="margin-top:12px">Bars show the gap between the two. Above the line, the first economy is larger; below it, the second.</p>
+        <div class="viz" id="pairLine"></div>
+        <p class="hint" id="pairNote" style="margin-top:12px"></p>
       </div>
     </section>
   </section>
@@ -410,11 +497,11 @@
   <!-- ============ PROJECTIONS ============ -->
   <section class="panel" id="panel-projections" hidden>
     <section class="sec">
-      <h2>Projections, with the error the IMF has actually made</h2>
+      <h2>Projections and historical revisions</h2>
       <p class="lede">
-        The band is not a guess: it is the spread of the same 2026 figure across three IMF editions —
-        April 2021, April 2026 and October 2026. That spread is the IMF's observed five-year revision
-        range, placed at the 2031 horizon and narrowed toward today by the square root of the distance.
+        The shaded band summarizes revisions to the 2026 estimate across three IMF editions, scaled to 2031.
+        It is descriptive, not a calibrated probability range. The IMF-published path ends in 2031;
+        complete paths extend to 2050 as nominal-dollar CAGR scenarios, not IMF forecasts.
       </p>
       <div class="pair">
         <select id="fanPick" aria-label="Economy"></select>
@@ -422,8 +509,9 @@
       <div class="card">
         <div class="fanwrap" id="fanwrap"></div>
         <div class="legend" style="padding:0 16px 14px">
-          <span><i class="sw" style="background:var(--green);opacity:.9"></i>IMF central path</span>
-          <span><i class="sw" style="background:rgba(52,211,153,.2);border:1px solid rgba(52,211,153,.4)"></i>Observed revision range, scaled by horizon</span>
+          <span><i class="sw" style="background:var(--green);opacity:.9"></i>IMF-published values (through 2031)</span>
+          <span id="fanScenarioKey"><i class="line-key dashed" style="color:var(--green)"></i>Trend scenario (2032–2050; not an IMF forecast)</span>
+          <span><i class="sw" style="background:rgba(52,211,153,.2);border:1px solid rgba(52,211,153,.4)"></i>Historical-revision band (2026–2031; not a probability range)</span>
         </div>
       </div>
     </section>
@@ -450,6 +538,10 @@
         they carry no countdown.
       </p>
       <div class="next" id="nextRelease"></div>
+      <div class="dl" style="padding:0 0 14px">
+        <button class="btn primary" id="icsBtn">Download calendar (.ics)</button>
+        <span class="hint">Confirmed releases only — subscribe it in Google Calendar or Outlook and the alerts are yours.</span>
+      </div>
       <div class="card" id="calList"></div>
     </section>
 
@@ -475,6 +567,21 @@
     </section>
 
     <section class="sec">
+      <h2>Download the data</h2>
+      <p class="lede">
+        The full table as it stands right now, including the spot valuation and the FX drag for every
+        economy that has a live rate. CSV for a spreadsheet, JSON if you are building something.
+      </p>
+      <div class="card">
+        <div class="dl">
+          <button class="btn primary" id="csvBtn">Download CSV</button>
+          <button class="btn" id="jsonBtn">Download JSON</button>
+          <span class="hint" id="dlNote">56 economies · 39 with live FX</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
       <details class="method" open>
         <summary>Method, and what this model cannot do</summary>
         <div class="body">
@@ -484,17 +591,22 @@
           <p><code>fxBase2026</code> is the 2026 average rate, <code>fxSpot</code> the rate now. Both are
           local currency per US dollar, so a stronger local currency raises the dollar value.</p>
 
-          <h3>How the projection band is built</h3>
+          <h3>How the historical-revision band is built</h3>
           <p>The IMF has published a 2026 figure in every edition since April 2021. This page holds three of
-          them. The half-range of those three, as a share of the latest, is the observed revision
-          spread — it measures how far a forecast made about five years ahead ended up from the mark.</p>
+          them. The half-range of those three, as a share of the latest, is a descriptive historical-revision
+          spread. These are successive estimates, not realized outcomes.</p>
           <p>That spread is placed at the 2031 horizon and scaled by the square root of the distance to it,
           so 2027 carries about 45% of the full width (2027 ×0.45, 2028 ×0.63, 2029 ×0.77, 2030 ×0.89,
-          2031 ×1.0).</p>
-          <p>The square-root widening is a modelling choice, not a measured quantity — it assumes errors
-          accumulate like a random walk. Read the band as "how wrong this kind of forecast has been",
-          not as a probability interval. Japan's is the widest because the yen's fall, not its output,
+          2031 ×1.0). The band stops at 2031 and does not extend into scenario years.</p>
+          <p>The square-root widening is a modelling choice, not a measured quantity. The band is not a
+          confidence interval or calibrated probability range. Japan's is the widest because the yen's fall, not its output,
           is what moved its 2026 dollar figure.</p>
+
+          <h3>How trend scenarios are calculated</h3>
+          <p>Only a complete IMF-published nominal GDP path for 2026–2031 is extended. From 2032, the
+          2031 value compounds at that economy's 2026–2031 nominal-dollar CAGR through 2050. These
+          mechanical trend scenarios are not IMF forecasts; incomplete paths remain unextended, and gaps
+          break comparisons rather than being interpolated.</p>
 
           <h3>What is deliberately not modelled</h3>
           <ul>
@@ -503,12 +615,14 @@
             <li><b>PPP is a different construct.</b> The PPP toggle switches to international dollars at purchasing power parity — it is not a currency conversion, which is why the FX drag column becomes a PPP/nominal multiple in that mode.</li>
             <li><b>Revisions.</b> A "2026" figure published in October 2026 is an estimate. The October edition alone cut India's 2026 figure by $93 billion from April's.</li>
             <li><b>The ticker is interpolation.</b> Statistics offices publish quarterly. Nothing here is measured in real time.</li>
-            <li><b>Gaps in the projection path.</b> France, Russia, Italy and Brazil have no published 2028, 2029 or 2031 figures in this dataset, so crossings involving them are detected only in years where both values exist.</li>
+            <li><b>Gaps in the projection path.</b> Projection paths, vintages and revision bands are held for the ten largest economies; some published paths have missing years. Only complete 2026–2031 paths are extended as scenarios. The other 46 carry a 2026 estimate, live value and PPP multiple; their country pages say so rather than drawing a path that does not exist.</li>
+            <li><b>17 currencies have no live rate.</b> The ECB does not publish reference rates for the rouble, the riyal, the dirham and others, so those economies are shown at the IMF vintage value with FX drag marked n/a rather than given a made-up conversion.</li>
+            <li><b>Exports are snapshots.</b> The CSV and JSON are generated in your browser from the data in this file at the moment you click. They are not a live API, and they carry the vintage date so a stale copy is identifiable.</li>
           </ul>
 
           <h3>Sources</h3>
           <ul>
-            <li>IMF World Economic Outlook database, October 2026 — nominal GDP (NGDPD), real growth (NGDP_RPCH), GDP per capita, PPP GDP (PPPGDP), projections 2026–2031.</li>
+            <li>IMF World Economic Outlook database, October 2026 — nominal GDP (NGDPD) for 56 economies, real growth (NGDP_RPCH), GDP per capita (NGDPDPC), PPP GDP (PPPGDP), projections 2026–2031 for the ten largest, and the April 2021 and April 2026 vintages behind the projection bands.</li>
             <li>European Central Bank daily reference rates, via the Frankfurter API, fetched live in the browser.</li>
             <li>U.S. Bureau of Economic Analysis, 2027 release schedule.</li>
             <li>Eurostat euro indicators release calendar, 2027.</li>
@@ -519,9 +633,14 @@
     </section>
   </section>
 
+  <!-- ============ COUNTRY ============ -->
+  <section class="panel" id="panel-country" hidden>
+    <div class="cpage" id="countryBody"></div>
+  </section>
+
   <footer>
     <span>Data: IMF WEO Oct 2026 · ECB reference rates · <span id="fxdate">—</span></span>
-    <span id="stamp">build 2.0 · 2026-12-08</span>
+    <span id="stamp">build 3.0 · 2026-12-08</span>
   </footer>
 </div>
 
@@ -532,7 +651,7 @@
    DATA BLOCK
    Nominal GDP in billions of current US dollars.
    ppp: PPP GDP 2026, billions of international dollars.
-   path: 2026..2031 nominal GDP projections; null = not published.
+   path: IMF-published nominal GDP, 2026 estimate and 2027–2031 projections; null = not published.
    vintage: the 2026 figure as published in Apr 2021, Apr 2026, Oct 2026.
    ============================================================ */
 const DATA = {
@@ -541,39 +660,65 @@ const DATA = {
   vintageDate: "2026-10-13",
   nextEdition: "2027-04",
   asOf: "2026-12-08",
-  world: { gdp2026: 127900, ppp: 224261.881, growth: 3.3 },
+  world: { gdp2026: 127900000, ppp: 224261881, growth: 3.3 },
   years: [2026, 2027, 2028, 2029, 2030, 2031],
   countries: [
-    { code:"US", name:"United States",  ccy:"USD", gdp2026:32642.373, growth:2.33, nomYoy:5.8,  pc:95212,
-      ppp:32642.373, fxBase:1,        fxSpot:1,
-      path:[32642.373,34442,35877,37246,38605,39961], vintage:[27.66,32.38,32.64] },
-    { code:"CN", name:"China",          ccy:"CNY", gdp2026:21546.403, growth:4.47, nomYoy:9.8,  pc:15371,
-      ppp:44554.951, fxBase:6.76510,  fxSpot:6.6735,
-      path:[21546.403,22939,24235,25658,27081,28554], vintage:[24.13,20.85,21.55] },
-    { code:"DE", name:"Germany",        ccy:"EUR", gdp2026:5471.299,  growth:1.32, nomYoy:7.0,  pc:65699,
-      ppp:6550.995,  fxBase:0.871798, fxSpot:0.922,
-      path:[5471.299,5661,5822,5991,6154,6301], vintage:[5.25,5.45,5.47] },
-    { code:"JP", name:"Japan",          ccy:"JPY", gdp2026:4341.986,  growth:0.75, nomYoy:-2.5, pc:35400,
-      ppp:7324.055,  fxBase:158.415,  fxSpot:160.66,
-      path:[4341.986,4468,4647,4772,4879,4999], vintage:[6.53,4.38,4.34] },
-    { code:"GB", name:"United Kingdom", ccy:"GBP", gdp2026:4268.446,  growth:1.27, nomYoy:6.4,  pc:61108,
-      ppp:4783.102,  fxBase:0.746383, fxSpot:0.76978,
-      path:[4268.446,4489,4700,4933,5182,5442], vintage:[4.03,4.26,4.27] },
-    { code:"IN", name:"India",          ccy:"INR", gdp2026:4060.207,  growth:7.01, nomYoy:3.9,  pc:2750,
-      ppp:19192.617, fxBase:93.6833,  fxSpot:92.54,
-      path:[4060.207,4521,4996,5542,6130,6744], vintage:[4.53,4.15,4.06] },
-    { code:"FR", name:"France",         ccy:"EUR", gdp2026:3554.155,  growth:0.41, nomYoy:5.1,  pc:51448,
-      ppp:4756.403,  fxBase:0.871798, fxSpot:0.922,
-      path:[3554.155,3649,null,null,3970,null], vintage:[3.54,3.60,3.55] },
-    { code:"RU", name:"Russia",         ccy:"RUB", gdp2026:2861.156,  growth:0.87, nomYoy:11.2, pc:19953,
-      ppp:7542.897,  fxBase:null,     fxSpot:null,
-      path:[2861.156,2675,null,null,2630,null], vintage:[2.00,2.66,2.86] },
-    { code:"IT", name:"Italy",          ccy:"EUR", gdp2026:2701.737,  growth:0.78, nomYoy:5.9,  pc:45886,
-      ppp:3898.990,  fxBase:0.871798, fxSpot:0.922,
-      path:[2701.737,2772,null,null,2960,null], vintage:[2.45,2.74,2.70] },
-    { code:"BR", name:"Brazil",         ccy:"BRL", gdp2026:2654.761,  growth:2.18, nomYoy:16.4, pc:12397,
-      ppp:5266.506,  fxBase:5.21720,  fxSpot:5.7637,
-      path:[2654.761,2796,null,null,3220,null], vintage:[2.17,2.64,2.65] }
+    { code:"US", name:"United States", rank:1, ccy:"USD", gdp2026:32642373, growth:2.33, pc:95212, ppp:32642373, fxBase:1, fxSpot:1, path:[32642373,34442000,35877000,37246000,38605000,39961000], vintage:[27660,32380,32642], nomYoy:5.8 },
+    { code:"CN", name:"China", rank:2, ccy:"CNY", gdp2026:21546403, growth:4.47, pc:15371, ppp:44554951, fxBase:6.7651, fxSpot:6.6735, path:[21546403,22939000,24235000,25658000,27081000,28554000], vintage:[24130,20850,21546], nomYoy:9.8 },
+    { code:"DE", name:"Germany", rank:3, ccy:"EUR", gdp2026:5471299, growth:1.32, pc:65699, ppp:6550995, fxBase:0.871798, fxSpot:0.922, path:[5471299,5661000,5822000,5991000,6154000,6301000], vintage:[5250,5450,5471], nomYoy:7.0 },
+    { code:"JP", name:"Japan", rank:4, ccy:"JPY", gdp2026:4341986, growth:0.75, pc:35400, ppp:7324055, fxBase:158.415, fxSpot:160.66, path:[4341986,4468000,4647000,4772000,4879000,4999000], vintage:[6530,4380,4342], nomYoy:-2.5 },
+    { code:"GB", name:"United Kingdom", rank:5, ccy:"GBP", gdp2026:4268446, growth:1.27, pc:61108, ppp:4783102, fxBase:0.746383, fxSpot:0.76978, path:[4268446,4489000,4700000,4933000,5182000,5442000], vintage:[4030,4260,4268], nomYoy:6.4 },
+    { code:"IN", name:"India", rank:6, ccy:"INR", gdp2026:4060207, growth:7.01, pc:2750, ppp:19192617, fxBase:93.6833, fxSpot:92.54, path:[4060207,4521000,4996000,5542000,6130000,6744000], vintage:[4530,4150,4060], nomYoy:3.9 },
+    { code:"FR", name:"France", rank:7, ccy:"EUR", gdp2026:3554155, growth:0.41, pc:51448, ppp:4756403, fxBase:0.871798, fxSpot:0.922, path:[3554155,3649000,null,null,3970000,null], vintage:[3540,3600,3554], nomYoy:5.1 },
+    { code:"RU", name:"Russia", rank:8, ccy:"RUB", gdp2026:2861156, growth:0.87, pc:19953, ppp:7542897, fxBase:null, fxSpot:null, path:[2861156,2675000,null,null,2630000,null], vintage:[2000,2660,2861], nomYoy:11.2 },
+    { code:"IT", name:"Italy", rank:9, ccy:"EUR", gdp2026:2701737, growth:0.78, pc:45886, ppp:3898990, fxBase:0.871798, fxSpot:0.922, path:[2701737,2772000,null,null,2960000,null], vintage:[2450,2740,2702], nomYoy:5.9 },
+    { code:"BR", name:"Brazil", rank:10, ccy:"BRL", gdp2026:2654761, growth:2.18, pc:12397, ppp:5266506, fxBase:5.2172, fxSpot:5.7637, path:[2654761,2796000,null,null,3220000,null], vintage:[2170,2640,2655], nomYoy:16.4 },
+    { code:"CA", name:"Canada", rank:11, ccy:"CAD", gdp2026:2490256, growth:1.12, pc:60105, ppp:2915715, fxBase:1.3953, fxSpot:1.4262, path:null, vintage:null, nomYoy:null },
+    { code:"KR", name:"South Korea", rank:12, ccy:"KRW", gdp2026:2245847, growth:3.33, pc:43512, ppp:3625973, fxBase:1418.27, fxSpot:1318.96, path:null, vintage:null, nomYoy:null },
+    { code:"MX", name:"Mexico", rank:13, ccy:"MXN", gdp2026:2176236, growth:1.51, pc:16191, ppp:3594397, fxBase:17.85, fxSpot:19.8958, path:null, vintage:null, nomYoy:null },
+    { code:"AU", name:"Australia", rank:14, ccy:"AUD", gdp2026:2110657, growth:1.93, pc:75172, ppp:2106908, fxBase:1.43305, fxSpot:1.5202, path:null, vintage:null, nomYoy:null },
+    { code:"ES", name:"Spain", rank:15, ccy:"EUR", gdp2026:2085276, growth:2.51, pc:41756, ppp:3001678, fxBase:0.871798, fxSpot:0.922, path:null, vintage:null, nomYoy:null },
+    { code:"TR", name:"Türkiye", rank:16, ccy:"TRY", gdp2026:1817987, growth:2.65, pc:21079, ppp:4025804, fxBase:47.1757, fxSpot:51.036, path:null, vintage:null, nomYoy:null },
+    { code:"ID", name:"Indonesia", rank:17, ccy:"IDR", gdp2026:1479954, growth:5.14, pc:5153, ppp:5483042, fxBase:17641.5, fxSpot:18398, path:null, vintage:null, nomYoy:null },
+    { code:"NL", name:"Netherlands", rank:18, ccy:"EUR", gdp2026:1423856, growth:1.53, pc:78535, ppp:1599125, fxBase:0.871798, fxSpot:0.922, path:null, vintage:null, nomYoy:null },
+    { code:"SA", name:"Saudi Arabia", rank:19, ccy:"SAR", gdp2026:1343346, growth:-3.31, pc:36577, ppp:2728584, fxBase:null, fxSpot:null, path:null, vintage:null, nomYoy:null },
+    { code:"CH", name:"Switzerland", rank:20, ccy:"CHF", gdp2026:1135739, growth:1.85, pc:124478, ppp:975753, fxBase:0.806987, fxSpot:0.85543, path:null, vintage:null, nomYoy:null },
+    { code:"PL", name:"Poland", rank:21, ccy:"PLN", gdp2026:1133088, growth:3.39, pc:31186, ppp:2181830, fxBase:3.75418, fxSpot:4.1013, path:null, vintage:null, nomYoy:null },
+    { code:"TW", name:"Taiwan", rank:22, ccy:"TWD", gdp2026:1019596, growth:10.72, pc:43951, ppp:2406687, fxBase:null, fxSpot:null, path:null, vintage:null, nomYoy:null },
+    { code:"BE", name:"Belgium", rank:23, ccy:"EUR", gdp2026:772699, growth:0.65, pc:64774, ppp:941290, fxBase:0.871798, fxSpot:0.922, path:null, vintage:null, nomYoy:null },
+    { code:"AR", name:"Argentina", rank:24, ccy:"ARS", gdp2026:768206, growth:2.06, pc:16021, ppp:1577460, fxBase:null, fxSpot:null, path:null, vintage:null, nomYoy:null },
+    { code:"IL", name:"Israel", rank:25, ccy:"ILS", gdp2026:746982, growth:4.49, pc:72441, ppp:619724, fxBase:3.05423, fxSpot:3.2691, path:null, vintage:null, nomYoy:null },
+    { code:"SE", name:"Sweden", rank:26, ccy:"SEK", gdp2026:745081, growth:2.5, pc:69244, ppp:844411, fxBase:9.56242, fxSpot:10.3554, path:null, vintage:null, nomYoy:null },
+    { code:"IE", name:"Ireland", rank:27, ccy:"EUR", gdp2026:709972, growth:-1.04, pc:127837, ppp:831069, fxBase:0.871798, fxSpot:0.922, path:null, vintage:null, nomYoy:null },
+    { code:"SG", name:"Singapore", rank:28, ccy:"SGD", gdp2026:667889, growth:4.96, pc:109117, ppp:1082946, fxBase:1.27827, fxSpot:1.2934, path:null, vintage:null, nomYoy:null },
+    { code:"AE", name:"United Arab Emirates", rank:29, ccy:"AED", gdp2026:661018, growth:-3.9, pc:57109, ppp:968842, fxBase:null, fxSpot:null, path:null, vintage:null, nomYoy:null },
+    { code:"NO", name:"Norway", rank:30, ccy:"NOK", gdp2026:651712, growth:1.54, pc:115188, ppp:657258, fxBase:9.54263, fxSpot:9.8612, path:null, vintage:null, nomYoy:null },
+    { code:"AT", name:"Austria", rank:31, ccy:"EUR", gdp2026:616896, growth:0.64, pc:67020, ppp:725583, fxBase:0.871798, fxSpot:0.922, path:null, vintage:null, nomYoy:null },
+    { code:"TH", name:"Thailand", rank:32, ccy:"THB", gdp2026:599115, growth:2.1, pc:8372, ppp:1983943, fxBase:32.6942, fxSpot:33.86, path:null, vintage:null, nomYoy:null },
+    { code:"CO", name:"Colombia", rank:33, ccy:"COP", gdp2026:572735, growth:2.22, pc:10726, ppp:1262046, fxBase:null, fxSpot:null, path:null, vintage:null, nomYoy:null },
+    { code:"MY", name:"Malaysia", rank:34, ccy:"MYR", gdp2026:547100, growth:5.2, pc:15981, ppp:1624495, fxBase:4.03217, fxSpot:4.1425, path:null, vintage:null, nomYoy:null },
+    { code:"VN", name:"Vietnam", rank:35, ccy:"VND", gdp2026:542130, growth:8.4, pc:5259, ppp:2058905, fxBase:null, fxSpot:null, path:null, vintage:null, nomYoy:null },
+    { code:"BD", name:"Bangladesh", rank:36, ccy:"BDT", gdp2026:506357, growth:3.56, pc:2886, ppp:1909362, fxBase:null, fxSpot:null, path:null, vintage:null, nomYoy:null },
+    { code:"PH", name:"Philippines", rank:37, ccy:"PHP", gdp2026:501692, growth:3.41, pc:4360, ppp:1569841, fxBase:61.1953, fxSpot:64.19, path:null, vintage:null, nomYoy:null },
+    { code:"DK", name:"Denmark", rank:38, ccy:"DKK", gdp2026:499354, growth:3.68, pc:82714, ppp:560707, fxBase:6.51557, fxSpot:6.8909, path:null, vintage:null, nomYoy:null },
+    { code:"ZA", name:"South Africa", rank:39, ccy:"ZAR", gdp2026:489083, growth:1.04, pc:7659, ppp:1075434, fxBase:16.4559, fxSpot:17.4229, path:null, vintage:null, nomYoy:null },
+    { code:"RO", name:"Romania", rank:40, ccy:"RON", gdp2026:470091, growth:-0.55, pc:24741, ppp:942929, fxBase:4.55712, fxSpot:4.9329, path:null, vintage:null, nomYoy:null },
+    { code:"HK", name:"Hong Kong", rank:41, ccy:"HKD", gdp2026:455156, growth:3.79, pc:60322, ppp:647727, fxBase:7.83463, fxSpot:7.8314, path:null, vintage:null, nomYoy:null },
+    { code:"PK", name:"Pakistan", rank:42, ccy:"PKR", gdp2026:450134, growth:3.6, pc:1836, ppp:1806861, fxBase:null, fxSpot:null, path:null, vintage:null, nomYoy:null },
+    { code:"EG", name:"Egypt", rank:43, ccy:"EGP", gdp2026:442886, growth:5.13, pc:4024, ppp:2600028, fxBase:null, fxSpot:null, path:null, vintage:null, nomYoy:null },
+    { code:"CZ", name:"Czechia", rank:44, ccy:"CZK", gdp2026:427953, growth:1.84, pc:39614, ppp:692166, fxBase:21.1873, fxSpot:22.575, path:null, vintage:null, nomYoy:null },
+    { code:"CL", name:"Chile", rank:45, ccy:"CLP", gdp2026:402243, growth:0.6, pc:19961, ppp:745751, fxBase:null, fxSpot:null, path:null, vintage:null, nomYoy:null },
+    { code:"PE", name:"Peru", rank:46, ccy:"PEN", gdp2026:399593, growth:3.0, pc:11498, ppp:703327, fxBase:null, fxSpot:null, path:null, vintage:null, nomYoy:null },
+    { code:"KZ", name:"Kazakhstan", rank:47, ccy:"KZT", gdp2026:397921, growth:4.42, pc:19311, ppp:996311, fxBase:null, fxSpot:null, path:null, vintage:null, nomYoy:null },
+    { code:"NG", name:"Nigeria", rank:48, ccy:"NGN", gdp2026:386671, growth:4.2, pc:1594, ppp:2438180, fxBase:null, fxSpot:null, path:null, vintage:null, nomYoy:null },
+    { code:"PT", name:"Portugal", rank:49, ccy:"EUR", gdp2026:375197, growth:2.08, pc:34815, ppp:570956, fxBase:0.871798, fxSpot:0.922, path:null, vintage:null, nomYoy:null },
+    { code:"FI", name:"Finland", rank:50, ccy:"EUR", gdp2026:338564, growth:1.67, pc:60156, ppp:null, fxBase:0.871798, fxSpot:0.922, path:null, vintage:null, nomYoy:null },
+    { code:"DZ", name:"Algeria", rank:51, ccy:"DZD", gdp2026:331894, growth:3.82, pc:6910, ppp:947065, fxBase:null, fxSpot:null, path:null, vintage:null, nomYoy:null },
+    { code:"IR", name:"Iran", rank:52, ccy:"IRR", gdp2026:311950, growth:-7.6, pc:3548, ppp:1772668, fxBase:null, fxSpot:null, path:null, vintage:null, nomYoy:null },
+    { code:"GR", name:"Greece", rank:53, ccy:"EUR", gdp2026:304627, growth:1.77, pc:29413, ppp:490550, fxBase:0.871798, fxSpot:0.922, path:null, vintage:null, nomYoy:null },
+    { code:"NZ", name:"New Zealand", rank:54, ccy:"NZD", gdp2026:273395, growth:2.03, pc:51043, ppp:null, fxBase:1.73172, fxSpot:1.8506, path:null, vintage:null, nomYoy:null },
+    { code:"HU", name:"Hungary", rank:55, ccy:"HUF", gdp2026:265911, growth:1.9, pc:27884, ppp:null, fxBase:317.745, fxSpot:340.03, path:null, vintage:null, nomYoy:null },
+    { code:"IQ", name:"Iraq", rank:56, ccy:"IQD", gdp2026:245234, growth:-16.02, pc:5258, ppp:606636, fxBase:null, fxSpot:null, path:null, vintage:null, nomYoy:null }
   ]
 };
 
@@ -608,9 +753,45 @@ const nf1 = new Intl.NumberFormat("en-US",{minimumFractionDigits:1,maximumFracti
 const nf2 = new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtUSD  = n => "$" + nf0.format(n);
 const fmtPct  = (v,d) => (v>=0?"+":"") + (d===1?nf1.format(v):nf2.format(v)) + "%";
-const fmtT    = b => b>=1000 ? "$"+nf2.format(b/1000)+"T" : "$"+nf1.format(b)+"B";
+const fmtT    = mn => mn >= 1e6 ? "$"+nf2.format(mn/1e6)+"T" : mn >= 1e3 ? "$"+nf1.format(mn/1e3)+"B" : "$"+nf1.format(mn)+"M";
 
 const YEAR = DATA.year;
+const LONG_YEARS = Array.from({length:25},(_,i)=>2026+i);
+function hasCompletePath(c){
+  return DATA.years.length===6 && c.path?.length===DATA.years.length &&
+    c.path.every(v=>Number.isFinite(v));
+}
+function longPath(c,end=2050){
+  const vals=new Map(DATA.years.map((y,i)=>[y,c.path?.[i]??null]));
+  const complete=hasCompletePath(c);
+  if(complete){
+    const cagr=Math.pow(c.path.at(-1)/c.path[0],1/5)-1;
+    for(let y=2032;y<=end;y++) vals.set(y,c.path.at(-1)*Math.pow(1+cagr,y-2031));
+  }
+  return Array.from({length:end-2025},(_,i)=>{
+    const year=2026+i;
+    return {year,value:vals.get(year)??null,scenario:complete&&year>2031};
+  });
+}
+function seriesRuns(points,startYear,endYear){
+  const runs=[];
+  let run=[];
+  for(const p of points){
+    const inRange=p.year>=startYear&&p.year<=endYear;
+    if(!inRange || p.value==null){
+      if(run.length) runs.push(run);
+      run=[];
+      continue;
+    }
+    if(run.length&&p.year!==run.at(-1).year+1){
+      runs.push(run);
+      run=[];
+    }
+    run.push(p);
+  }
+  if(run.length) runs.push(run);
+  return runs;
+}
 const T0 = Date.UTC(YEAR,0,1), T1 = Date.UTC(YEAR+1,0,1);
 const YEAR_MS = T1-T0, YEAR_SEC = YEAR_MS/1000;
 const yearFraction = now => Math.min(1,Math.max(0,(now-T0)/YEAR_MS));
@@ -646,16 +827,185 @@ const liveYTD = (c,now) => fullYearUSD(c)*yearFraction(now);
 /* ============================================================
    TABS
    ============================================================ */
+function showPanel(name){
+  document.querySelectorAll(".panel").forEach(p => { p.hidden = p.id !== "panel-" + name; });
+  document.querySelectorAll('nav button[role="tab"]').forEach(b =>
+    b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+  window.scrollTo({top:0,behavior:"instant"});
+}
+
 document.querySelectorAll('nav button[role="tab"]').forEach(btn => {
   btn.addEventListener("click", () => {
-    document.querySelectorAll('nav button[role="tab"]').forEach(b =>
-      b.setAttribute("aria-selected", String(b===btn)));
-    document.querySelectorAll(".panel").forEach(p => {
-      p.hidden = p.id !== "panel-" + btn.dataset.tab;
-    });
-    window.scrollTo({top:0,behavior:"instant"});
+    history.replaceState(null, "", location.pathname + location.search);
+    state.country = null;
+    showPanel(btn.dataset.tab);
   });
 });
+
+/* ============================================================
+   ROUTING — #/XX opens a country page
+   ============================================================ */
+function route(){
+  const m = location.hash.match(/^#\/([A-Za-z]{2})$/);
+  if (m){
+    const c = DATA.countries.find(x => x.code === m[1].toUpperCase());
+    if (c){ renderCountry(c); return; }
+  }
+  state.country = null;
+  showPanel("terminal");
+}
+window.addEventListener("hashchange", route);
+
+/* ============================================================
+   COUNTRY PAGE
+   ============================================================ */
+function renderCountry(c){
+  state.country = c.code;
+  showPanel("country");
+
+  const drag = fxDrag(c);
+  const spot = spotUSD(c);
+  const mult = c.ppp != null ? c.ppp / c.gdp2026 : null;
+
+  let pathBlock = `<p class="cnote">No published projection path is held for this economy. Published
+    2026–2031 path data are carried for the ten largest only; this page shows its 2026 estimate and live value.</p>`;
+  if (c.path){
+    const rows = DATA.years.map((y,k) => {
+      const v = c.path[k];
+      const vs = (v != null && c.path[0]) ? ((v/c.path[0]-1)*100) : null;
+      return `<tr><td>${y}</td><td>${v==null?"—":fmtT(v)}</td><td>${vs==null?"—":fmtPct(vs,1)}</td></tr>`;
+    }).join("");
+    pathBlock = `<p class="cnote">Published IMF values only (2026–2031); dashes mark years with no published value.
+      Scenario values shown in other charts are not IMF forecasts.</p>
+      <div class="card"><div class="tablewrap"><table class="pathtbl">
+      <thead><tr><th>Year</th><th>Nominal GDP</th><th>vs 2026</th></tr></thead>
+      <tbody>${rows}</tbody></table></div></div>`;
+  }
+
+  let vintageBlock = "";
+  if (c.vintage){
+    const [a,b,d] = c.vintage;
+    vintageBlock = `<section class="sec" style="margin-top:0">
+      <h2>The same year, forecast three times</h2>
+      <p class="lede">The IMF's estimate for ${DATA.year}, as published in three editions. The change on the
+        right is from the earliest edition to the latest.</p>
+      <div class="card">
+        <div class="vrow"><span>April 2021 edition</span><span class="vv">$${nf2.format(a/1000)}T</span></div>
+        <div class="vrow"><span>April 2026 edition</span><span class="vv">$${nf2.format(b/1000)}T</span></div>
+        <div class="vrow"><span>October 2026 edition</span><span class="vv">$${nf2.format(d/1000)}T
+          <span class="vd">${fmtPct((d/a-1)*100,1)} since 2021</span></span></div>
+      </div>
+    </section>`;
+  }
+
+  document.getElementById("countryBody").innerHTML = `
+    <a class="cback" href="#">← All economies</a>
+    <div class="chead">
+      <span class="chip" style="font-size:12px;padding:3px 8px">${c.code}</span>
+      <h1>${c.name}</h1>
+      <span class="rk">Rank ${c.rank} · ${c.ccy}</span>
+    </div>
+    <div>
+      <div class="eyebrow">Output produced so far in ${DATA.year}</div>
+      <div class="cbig" id="cLive">—</div>
+    </div>
+    <div class="cgrid">
+      <div class="stat"><div class="k">Full-year 2026</div><div class="v">${fmtT(spot)}</div></div>
+      <div class="stat"><div class="k">IMF vintage 2026</div><div class="v">${fmtT(c.gdp2026)}</div></div>
+      <div class="stat"><div class="k">FX drag</div><div class="v">${drag==null?"n/a":fmtPct(drag,2)}</div></div>
+      <div class="stat"><div class="k">Real growth 2026</div><div class="v">${fmtPct(c.growth,2)}</div></div>
+      <div class="stat"><div class="k">GDP per capita</div><div class="v">$${nf0.format(c.pc)}</div></div>
+      <div class="stat"><div class="k">At PPP</div><div class="v">${mult==null?"—":"×"+nf2.format(mult)}</div></div>
+    </div>
+    <section class="sec" style="margin-top:0">
+      <h2>Projection path</h2>
+      <p class="lede">IMF World Economic Outlook, October 2026. 2026 is an estimate; 2027–2031 are published projections where available.</p>
+      ${pathBlock}
+    </section>
+    ${vintageBlock}
+    <p class="cnote">
+      Source: ${DATA.vintage}. ${drag==null
+        ? "No live exchange rate is available for this currency — the ECB does not publish a reference rate for it, so no spot conversion is applied."
+        : `Spot value uses the ECB reference rate for ${c.ccy} fetched at ${state.fxDate || DATA.asOf}, against a 2026 average baseline.`}
+    </p>`;
+}
+
+/* ============================================================
+   EXPORTS
+   ============================================================ */
+function saveBlob(name, text, mime){
+  const blob = new Blob([text], {type: mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function dataRows(){
+  return DATA.countries.map(c => ({
+    rank:c.rank, code:c.code, name:c.name, currency:c.ccy,
+    gdp_2026_usd_mn: c.gdp2026,
+    spot_2026_usd_mn: Math.round(spotUSD(c)*1e6)/1e6,
+    fx_base_2026: c.fxBase, fx_spot: c.fxSpot,
+    fx_drag_pct: fxDrag(c)==null ? null : Math.round(fxDrag(c)*100)/100,
+    real_growth_2026_pct: c.growth,
+    gdp_per_capita_usd: c.pc,
+    ppp_2026_intl_mn: c.ppp,
+    ppp_multiple: c.ppp==null ? null : Math.round(c.ppp/c.gdp2026*1000)/1000,
+    vintage_apr2021_usd_mn: c.vintage ? c.vintage[0]*1000 : null,
+    vintage_oct2026_usd_mn: c.vintage ? c.vintage[2]*1000 : null
+  }));
+}
+
+function downloadCSV(){
+  const rows = dataRows();
+  const cols = Object.keys(rows[0]);
+  const esc = v => v==null ? "" : (/[",\n]/.test(String(v)) ? '"'+String(v).replace(/"/g,'""')+'"' : String(v));
+  const csv = [cols.join(",")].concat(rows.map(r => cols.map(k => esc(r[k])).join(","))).join("\r\n");
+  saveBlob(`livegdp-${DATA.asOf}.csv`, csv, "text/csv;charset=utf-8");
+}
+
+function downloadJSON(){
+  const out = {
+    meta: {
+      name: "Live GDP",
+      vintage: DATA.vintage,
+      vintageDate: DATA.vintageDate,
+      generated: new Date().toISOString(),
+      fxSource: "ECB daily reference rates",
+      fxLive: state.fxLive,
+      fxDate: state.fxDate || DATA.asOf,
+      world_gdp_2026_usd_mn: DATA.world.gdp2026,
+      world_ppp_2026_intl_mn: DATA.world.ppp,
+      note: "gdp_2026_usd_mn is the IMF estimate at 2026 average exchange rates. spot_2026_usd_mn revalues it at the latest available rate. FX drag = fx_base_2026 / fx_spot - 1."
+    },
+    countries: dataRows()
+  };
+  saveBlob(`livegdp-${DATA.asOf}.json`, JSON.stringify(out, null, 2), "application/json");
+}
+
+function downloadICS(){
+  const now = new Date().toISOString().replace(/[-:]/g,"").split(".")[0]+"Z";
+  const ev = CALENDAR.filter(e => e.confirmed && e.date).map(e => {
+    const d = e.date.replace(/-/g,"");
+    return [
+      "BEGIN:VEVENT",
+      `UID:${e.date}-${e.cc}-livegdp@local`,
+      `DTSTAMP:${now}`,
+      `DTSTART;VALUE=DATE:${d}`,
+      `SUMMARY:${e.event} (${e.agency})`,
+      `DESCRIPTION:${e.event}. Source: ${e.agency} published release schedule.${e.time && e.time!=="—" ? " Time: "+e.time+"." : ""}`,
+      "END:VEVENT"
+    ].join("\r\n");
+  }).join("\r\n");
+  const ics = [
+    "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Live GDP//Release Calendar//EN",
+    "CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:GDP release dates",
+    ev,"END:VCALENDAR"
+  ].join("\r\n");
+  saveBlob("gdp-release-calendar.ics", ics, "text/calendar;charset=utf-8");
+}
 
 /* ============================================================
    TERMINAL
@@ -667,19 +1017,32 @@ let liveCells = [];
 function buildRows(){
   rowsEl.innerHTML = "";
   liveCells = [];
-  DATA.countries.forEach((c,i) => {
+  DATA.countries.forEach(c => {
     const tr = document.createElement("tr");
+    tr.dataset.search = (c.name + " " + c.code + " " + c.ccy).toLowerCase();
     tr.innerHTML =
-      `<td class="rank">${i+1}</td>` +
-      `<td class="name"><span class="chip">${c.code}</span>${c.name}</td>` +
+      `<td class="rank">${c.rank}</td>` +
+      `<td class="name"><span class="chip">${c.code}</span><a class="clink" href="#/${c.code}">${c.name}</a></td>` +
       `<td class="livecell" data-live="${c.code}">—</td>` +
       `<td class="num col-fy muted" data-fy="${c.code}">—</td>` +
       `<td data-drag="${c.code}"></td>` +
-      `<td class="num col-27 muted">${c.path[1]!=null?fmtT(c.path[1]):"—"}</td>` +
+      `<td class="num col-27 muted">${(c.path && c.path[1]!=null)?fmtT(c.path[1]):"—"}</td>` +
       `<td class="num col-pc muted">$${nf0.format(c.pc)}</td>`;
     rowsEl.appendChild(tr);
-    liveCells.push({code:c.code, cell:tr.querySelector(`[data-live="${c.code}"]`)});
+    liveCells.push({c, cell:tr.querySelector(`[data-live="${c.code}"]`)});
   });
+}
+
+/* ---------- filter ---------- */
+function applyFilter(){
+  const q = (document.getElementById("q").value || "").trim().toLowerCase();
+  let shown = 0;
+  for (const tr of rowsEl.children){
+    const hit = !q || tr.dataset.search.includes(q);
+    tr.style.display = hit ? "" : "none";
+    if (hit) shown++;
+  }
+  document.getElementById("qcount").textContent = shown + " of " + DATA.countries.length + " shown";
 }
 
 function renderTerminal(){
@@ -691,6 +1054,7 @@ function renderTerminal(){
     if (!dcell) return;
 
     if (state.mode === "ppp"){
+      if (c.ppp == null){ dcell.innerHTML = `<span class="badge na">—</span>`; return; }
       const mult = c.ppp / c.gdp2026;
       dcell.innerHTML = `<span class="badge neu">×${nf2.format(mult)}</span>`;
     } else {
@@ -706,7 +1070,7 @@ function renderTerminal(){
 
   const w = worldFullYear();
   document.getElementById("worldFY").textContent = fmtT(w);
-  document.getElementById("worldPerSec").textContent = fmtUSD(w*1e9/YEAR_SEC);
+  document.getElementById("worldPerSec").textContent = fmtUSD(w*1e6/YEAR_SEC);
 
   document.getElementById("dragHead").textContent = state.mode==="ppp" ? "PPP / nominal" : "FX drag";
 
@@ -733,31 +1097,36 @@ function renderTerminal(){
 let lastFrame = 0;
 function tick(){
   const now = Date.now();
-  if (now - lastFrame > 45){
+  if (now - lastFrame > 100){
     lastFrame = now;
     const frac = yearFraction(now);
-    const wy = worldFullYear()*1e9*frac;
+    const wy = worldFullYear()*1e6*frac;
     document.getElementById("worldCounter").innerHTML =
       `<span class="cur">$</span>` + nf0.format(Math.floor(wy));
 
     const todayFrac = (now % 86400000)/86400000;
     document.getElementById("worldToday").textContent =
-      fmtUSD(worldFullYear()*1e9/365*todayFrac);
+      fmtUSD(worldFullYear()*1e6/365*todayFrac);
 
     for (const item of liveCells){
-      const c = DATA.countries.find(x=>x.code===item.code);
-      item.cell.textContent = fmtUSD(liveYTD(c,now)*1e9);
+      item.cell.textContent = fmtUSD(liveYTD(item.c,now)*1e6);
+    }
+    const cel = document.getElementById("cLive");
+    if (cel && state.country){
+      const cc = DATA.countries.find(x=>x.code===state.country);
+      if (cc) cel.textContent = fmtUSD(liveYTD(cc,now)*1e6);
     }
   }
   requestAnimationFrame(tick);
 }
 
 function buildBars(){
-  const vals = DATA.countries.map(c=>c.nomYoy);
+  const list = DATA.countries.filter(c=>c.nomYoy != null);
+  const vals = list.map(c=>c.nomYoy);
   const maxAbs = Math.max(...vals.map(Math.abs),1);
   const ZERO = 18, SCALE = 74/maxAbs;
   barEl.innerHTML = "";
-  DATA.countries.forEach(c => {
+  list.forEach(c => {
     const real = c.growth, drag = c.nomYoy - c.growth;
     const realW = Math.abs(real)*SCALE, dragW = Math.abs(drag)*SCALE;
     const realLeft = ZERO;
@@ -775,25 +1144,56 @@ function buildBars(){
   });
 }
 
+/* Five supplemental SVG visualizations, generated directly from the bundled data. */
+function renderExtraViz(){
+  const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const barChart=(items,{value,label,format,positiveColor="var(--blue)",signed=false})=>{
+    const W=520,row=25,H=items.length*row+18,L=112,R=56,inner=W-L-R;
+    const max=Math.max(...items.map(value),1), zero=signed?Math.max(...items.map(x=>Math.abs(value(x))),1):0;
+    const baseline=signed?L+inner*zero/(zero+Math.max(...items.map(x=>Math.max(0,value(x))),1)):L;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img">${items.map((d,i)=>{const v=value(d), y=8+i*row, width=signed?Math.abs(v)/zero*inner*.45:v/max*inner; const x=signed?(v<0?baseline-width:baseline):L; return `<g><text x="${L-8}" y="${y+12}" text-anchor="end">${esc(label(d))}</text><rect x="${x}" y="${y}" width="${Math.max(1,width)}" height="15" rx="3" fill="${signed&&v<0?'var(--red)':positiveColor}" opacity=".8"><title>${esc(label(d))}: ${format(v)}</title></rect><text x="${W-R+5}" y="${y+12}">${format(v)}</text></g>`}).join("")}</svg>`;
+  };
+  const top=DATA.countries.slice(0,15);
+  document.getElementById("viz-size").innerHTML=barChart(top,{value:c=>c.gdp2026/1e6,label:c=>c.name,format:v=>`$${v.toFixed(2)}T`});
+  const pts=DATA.countries.filter(c=>c.pc>0&&Number.isFinite(c.growth));
+  const W=520,H=260,L=48,R=18,T=16,B=40,x0=-10,x1=14,y0=0,y1=Math.max(...pts.map(c=>c.pc))*1.08;
+  document.getElementById("viz-growth").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Real GDP growth versus GDP per capita">${[-5,0,5,10].map(v=>{let x=L+(v-x0)/(x1-x0)*(W-L-R);return `<line class="axis" x1="${x}" y1="${T}" x2="${x}" y2="${H-B}"/><text x="${x}" y="${H-16}" text-anchor="middle">${v}%</text>`}).join("")}${pts.map(c=>{let x=L+(c.growth-x0)/(x1-x0)*(W-L-R),y=H-B-c.pc/y1*(H-T-B);return `<circle class="dot" cx="${x}" cy="${y}" r="4"><title>${esc(c.name)} · growth ${c.growth}% · GDP/capita $${nf0.format(c.pc)}</title></circle>`}).join("")}<text x="${W/2}" y="${H-2}" text-anchor="middle">Real growth →</text><text transform="translate(12 ${H/2}) rotate(-90)" text-anchor="middle">GDP per capita</text></svg>`;
+  document.getElementById("viz-fx").innerHTML=barChart(DATA.countries.filter(c=>fxDrag(c)!=null).sort((a,b)=>fxDrag(a)-fxDrag(b)).slice(0,15),{value:fxDrag,label:c=>c.code,format:v=>`${v>0?'+':''}${v.toFixed(1)}%`,signed:true});
+  document.getElementById("viz-ppp").innerHTML=barChart(DATA.countries.filter(c=>c.ppp>0).map(c=>({...c,multiple:c.ppp/c.gdp2026})).sort((a,b)=>b.multiple-a.multiple).slice(0,15),{value:c=>c.multiple,label:c=>c.code,format:v=>`${v.toFixed(2)}×`});
+  const revisions=DATA.countries.filter(c=>c.vintage&&c.vintage[1]>0).map(c=>({...c,revision:(c.vintage[2]/c.vintage[1]-1)*100})).sort((a,b)=>a.revision-b.revision);
+  document.getElementById("viz-revision").innerHTML=barChart(revisions,{value:c=>c.revision,label:c=>c.code,format:v=>`${v>0?'+':''}${v.toFixed(1)}%`,signed:true});
+  const hist={"US":[10250.95,10581.93,10929.11,11456.45,12217.2,13039.2,13815.58,14474.23,14769.86,14478.07,15048.97,15599.73,16253.97,16880.68,17608.14,18295.02,18804.91,19612.1,20656.52,21539.98,21375.28,23725.65,26054.61,27811.52,29298.01,30769.7],"CN":[1223.75,1355.04,1489.82,1683.9,1984.2,2317.55,2791.5,3604.06,4667.35,5189.58,6192.56,7671.76,8673.66,9743.12,10674.53,11280.81,11456.02,12537.56,14147.77,14560.17,14996.41,18201.7,18316.77,18270.36,18729.67,19498.04],"DE":[1966.98,1966.38,2102.35,2534.72,2852.32,2893.39,3046.31,3484.06,3808.2,3478.55,3467.09,3823.58,3596.48,3807.02,3964.87,3425.1,3536.79,3765.35,4055.43,3959.89,3941.4,4355.25,4201.02,4562.21,4685.59,5050.92],"JP":[5042.38,4438.79,4245.95,4573.41,4941.49,4875.65,4648.06,4624.67,5160.2,5336.77,5811.58,6279.42,6333.8,5272.3,4985.76,4534.44,5110.36,5038.23,5154.29,5245.76,5189.2,5225.93,4447.98,4384.85,4190.01,4435.16],"GB":[1671.6,1656.17,1790.54,2061.23,2429.77,2551.36,2719.56,3104.7,2945.25,2429.36,2496.74,2675.59,2719.72,2796.91,3085.36,2945.58,2706.81,2699.12,2897.03,2875.71,2724.0,3194.56,3181.24,3420.8,3695.54,4002.59],"IN":[468.4,485.44,514.94,607.7,709.15,820.38,940.26,1216.74,1198.9,1341.89,1675.62,1823.05,1827.64,1856.72,2039.13,2103.59,2294.8,2651.47,2702.93,2835.61,2674.85,3167.27,3249.94,3500.91,3760.81,3956.07],"FR":[1360.96,1370.38,1492.43,1835.1,2109.79,2192.15,2317.86,2655.82,2926.8,2700.08,2646.23,2870.41,2683.01,2816.08,2861.24,2442.48,2470.41,2588.87,2781.58,2722.79,2647.93,2966.43,2794.79,3056.25,3160.44,3366.32],"RU":[259.71,306.6,345.47,430.35,591.02,764.02,989.93,1299.7,1660.85,1222.65,1524.92,2045.92,2208.29,2292.47,2059.24,1363.48,1276.79,1574.2,1657.33,1693.12,1493.08,1829.19,2292.5,2046.28,2186.46,2561.31],"IT":[1149.66,1172.04,1281.75,1582.93,1812.81,1864.98,1958.56,2222.52,2417.51,2209.48,2144.94,2306.97,2097.93,2153.23,2173.26,1845.43,1887.11,1970.72,2099.44,2019.61,1907.48,2179.21,2104.07,2316.88,2383.44,2551.56],"BR":[655.45,559.98,509.8,558.23,669.29,891.63,1107.63,1397.11,1695.86,1667.0,2208.84,2616.16,2465.23,2472.82,2456.04,1802.21,1795.69,2063.51,1916.93,1873.29,1476.11,1670.65,1951.92,2191.13,2185.82,2279.92]};
+  const series=DATA.countries.slice(0,10).map(c=>({c,levels:[...hist[c.code],c.gdp2026/1000],adds:[...hist[c.code],c.gdp2026/1000].slice(1).map((v,i)=>v-[...hist[c.code],c.gdp2026/1000][i])}));
+  const yrs=Array.from({length:26},(_,i)=>2001+i), all=series.flatMap(s=>s.adds), min=Math.min(...all),max=Math.max(...all),W2=520,H2=260,L2=48,R2=14,T2=12,B2=30;
+  const xx=i=>L2+i/(yrs.length-1)*(W2-L2-R2), yy=v=>T2+(max-v)/(max-min)*(H2-T2-B2), colors=["#60a5fa","#f87171","#34d399","#fbbf24","#a78bfa","#22d3ee","#fb923c","#f472b6","#a3e635","#c084fc"];
+  const ticks=Array.from({length:5},(_,i)=>min+(max-min)*i/4);
+  const svgLines=series.map((s,j)=>`<polyline points="${s.adds.map((v,i)=>`${xx(i)},${yy(v)}`).join(" ")}" fill="none" stroke="${colors[j]}" stroke-width="2"><title>${s.c.name}</title></polyline>${s.adds.map((v,i)=>`<circle cx="${xx(i)}" cy="${yy(v)}" r="2.2" fill="${colors[j]}"><title>${s.c.name} · ${yrs[i]} · added $${v.toFixed(2)}B</title></circle>`).join("")}`).join("");
+  const legend=series.map((s,j)=>`<span style="display:inline-flex;align-items:center;gap:5px;margin:4px 9px 0 0;font-size:10px;color:var(--muted)"><i style="width:8px;height:8px;border-radius:50%;background:${colors[j]}"></i>${s.c.code}</span>`).join("");
+  document.getElementById("viz-annual").innerHTML=`<svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Nominal GDP added per year for ten economies, 2001 to 2026">${ticks.map(v=>`<line class="axis" x1="${L2}" y1="${yy(v)}" x2="${W2-R2}" y2="${yy(v)}"/><text x="${L2-5}" y="${yy(v)+3}" text-anchor="end">$${v.toFixed(0)}B</text>`).join("")}${svgLines}<text x="${xx(0)}" y="${H2-8}" text-anchor="middle">2001</text><text x="${xx(9)}" y="${H2-8}" text-anchor="middle">2010</text><text x="${xx(19)}" y="${H2-8}" text-anchor="middle">2020</text><text x="${xx(25)}" y="${H2-8}" text-anchor="middle">2026*</text></svg><div>${legend}</div>`;
+}
+
 /* ============================================================
    RADAR
    ============================================================ */
 function buildCrossings(){
   const out = [];
-  const C = DATA.countries;
+  const C = DATA.countries.filter(c=>c.path).map(country=>({country,path:longPath(country)}));
   for (let i=0;i<C.length;i++){
     for (let j=0;j<C.length;j++){
       if (i===j) continue;
       const a = C[i], b = C[j];
       let prev = null;
-      for (let k=0;k<DATA.years.length;k++){
-        const av = a.path[k], bv = b.path[k];
-        if (av==null || bv==null) continue;
-        const diff = av - bv;
-        if (prev !== null && prev < 0 && diff > 0){
-          out.push({ year:DATA.years[k], a, b, av, bv, gap:av-bv });
+      for (let k=0;k<LONG_YEARS.length;k++){
+        const {year,value:av} = a.path[k], bv = b.path[k].value;
+        if (av==null || bv==null){
+          prev = null;
+          continue;
         }
-        prev = diff;
+        const diff = av - bv;
+        if (prev && prev.year===year-1 && prev.diff<=0 && diff>0){
+          out.push({year,a:a.country,b:b.country,av,bv,gap:diff,scenario:year>2031});
+        }
+        prev = {year,diff};
       }
     }
   }
@@ -814,14 +1214,15 @@ function renderRadar(){
 
   el.innerHTML = crossings.map(x => `
     <div class="cross">
-      <div class="yr">${x.year}<small>IMF PROJ</small></div>
+      <div class="yr">${x.year}<small>${x.scenario?"SCENARIO":"IMF PATH"}</small></div>
       <div class="what"><em>${x.a.name}</em> passes ${x.b.name}
         <span class="sub">${fmtT(x.av)} vs ${fmtT(x.bv)}</span></div>
-      <div class="gap">+${nf1.format(x.gap)}B</div>
+      <div class="gap">+${nf1.format(x.gap/1000)}B</div>
     </div>`).join("");
 
   const A = document.getElementById("pickA"), B = document.getElementById("pickB");
-  const opts = DATA.countries.map(c=>`<option value="${c.code}">${c.name}</option>`).join("");
+  const deep = DATA.countries.filter(c=>c.path);
+  const opts = deep.map(c=>`<option value="${c.code}">${c.name}</option>`).join("");
   A.innerHTML = opts; B.innerHTML = opts;
   A.value = "IN"; B.value = "JP";
   A.onchange = B.onchange = renderPair;
@@ -833,38 +1234,52 @@ function renderPair(){
   const b = DATA.countries.find(c=>c.code===document.getElementById("pickB").value);
   const v = document.getElementById("verdict");
   const ch = document.getElementById("gapchart");
+  const pairLine = document.getElementById("pairLine");
+  const note = document.getElementById("pairNote");
 
   if (a.code === b.code){
     v.innerHTML = "Pick two different economies.";
     ch.innerHTML = "";
+    pairLine.innerHTML = "";
+    note.textContent = "";
     return;
   }
 
-  let crossYear = null, lastKnown = null;
-  for (let k=0;k<DATA.years.length;k++){
-    const av=a.path[k], bv=b.path[k];
-    if (av==null||bv==null) continue;
-    const d = av-bv;
-    if (lastKnown!==null && lastKnown<0 && d>0) crossYear = DATA.years[k];
-    lastKnown = d;
+  const pathA=longPath(a), pathB=longPath(b);
+  const completeA=hasCompletePath(a),completeB=hasCompletePath(b);
+  const complete=completeA&&completeB,anyScenario=completeA||completeB;
+  let crossing=null,prev=null;
+  for(let k=0;k<LONG_YEARS.length;k++){
+    const av=pathA[k].value,bv=pathB[k].value,year=LONG_YEARS[k];
+    if(av==null||bv==null){
+      prev=null;
+      continue;
+    }
+    const diff=av-bv;
+    if(prev&&prev.year===year-1&&prev.diff<=0&&diff>0){
+      crossing={year,index:k,av,bv,scenario:year>2031};
+      break;
+    }
+    prev={year,diff};
   }
 
   const nowA = a.path[0], nowB = b.path[0];
   let msg;
-  if (nowA > nowB){
-    msg = `<b>${a.name}</b> is already larger — ${fmtT(nowA)} against ${fmtT(nowB)} in 2026. No crossing ahead on this path.`;
-  } else if (crossYear){
-    const k = DATA.years.indexOf(crossYear);
-    msg = `<b>${a.name}</b> passes ${b.name} in <b>${crossYear}</b> — ${fmtT(a.path[k])} against ${fmtT(b.path[k])}, a gap of ${nf1.format(a.path[k]-b.path[k])}B.`;
+  if(crossing){
+    const source=crossing.scenario?"under the trend scenario (not an IMF forecast)":"on the published IMF path";
+    msg=`<b>${a.name}</b> passes ${b.name} in <b>${crossing.year}</b> ${source} — ${fmtT(crossing.av)} against ${fmtT(crossing.bv)}, a gap of ${nf1.format((crossing.av-crossing.bv)/1000)}B.`;
+  } else if(nowA>nowB){
+    msg=`<b>${a.name}</b> is already larger — ${fmtT(nowA)} against ${fmtT(nowB)} in 2026. No later A-passes-B crossing is found ${complete?"through 2050 under the trend scenario":"in consecutive comparable published years"}.`;
   } else {
-    msg = `<b>${a.name}</b> does not overtake ${b.name} on the published path. In 2026 the gap is ${nf1.format(nowB-nowA)}B.`;
+    msg=`<b>${a.name}</b> does not pass ${b.name} ${complete?"through 2050 under the trend scenario":"in consecutive comparable published years through 2031"}. The 2026 gap is ${nf1.format((nowB-nowA)/1000)}B.`;
   }
   const gaps = DATA.years.map((y,k)=>{
     if (a.path[k]==null||b.path[k]==null) return null;
     return a.path[k]-b.path[k];
   });
-  const hasGaps = gaps.some(g=>g===null);
-  if (hasGaps) msg += ` <span class="muted">Some years have no published figure for one of the two.</span>`;
+  if(!complete){
+    msg+=` <span class="muted">This comparison cannot be extended through 2050: at least one path is incomplete. Only consecutive years with published values are compared; gaps break crossing detection.</span>`;
+  }
   v.innerHTML = msg;
 
   // Diverging bars around zero: above the line A is larger, below B is larger.
@@ -876,37 +1291,84 @@ function renderPair(){
         <div class="gaphalf top"><div class="gbar none"></div></div>
         <div class="gapzero"></div>
         <div class="gaphalf bot"><div class="gbar none"></div></div>
-        <div class="y">${y}</div><div class="v">—</div></div>`;
+          <div class="y">${y}</div><div class="v">—</div></div>`;
     }
     const h = Math.max(1, Math.abs(g)/maxAbs*100);
     const up = g > 0;
-    return `<div class="gapcol" title="${y}: ${fmtT(a.path[k])} vs ${fmtT(b.path[k])}">
+    return `<div class="gapcol" title="${y} IMF-published values: ${fmtT(a.path[k])} vs ${fmtT(b.path[k])}">
       <div class="gaphalf top"><div class="gbar pos" style="height:${up?h:0}%"></div></div>
       <div class="gapzero"></div>
       <div class="gaphalf bot"><div class="gbar neg" style="height:${up?0:h}%"></div></div>
       <div class="y">${y}</div>
-      <div class="v">${g>0?"+":""}${Math.abs(g)>=1000 ? nf1.format(g/1000)+"T" : nf0.format(g)+"B"}</div></div>`;
+      <div class="v">${g>0?"+":""}${Math.abs(g)>=1e6 ? nf1.format(g/1e6)+"T" : nf0.format(g/1000)+"B"}</div></div>`;
   }).join("");
+
+  const colors=["#34d399","#60a5fa"];
+  const paths=[pathA,pathB];
+  const W=760,H=330,L=58,R=22,T=30,B=44,iw=W-L-R,ih=H-T-B;
+  const allValues=paths.flatMap(path=>path.filter(p=>p.value!=null).map(p=>p.value));
+  const rawMin=Math.min(...allValues),rawMax=Math.max(...allValues);
+  const pad=Math.max((rawMax-rawMin)*.08,1);
+  const minValue=Math.max(0,rawMin-pad),maxValue=rawMax+pad;
+  const x=i=>L+(i/(LONG_YEARS.length-1))*iw;
+  const y=value=>T+ih-((value-minValue)/(maxValue-minValue))*ih;
+  const grid=Array.from({length:5},(_,i)=>{
+    const value=minValue+(maxValue-minValue)*i/4,yy=y(value);
+    return `<line class="pair-grid" x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}"/>
+        <text class="pair-lbl" x="${L-7}" y="${yy+3.5}" text-anchor="end">${nf1.format(value/1e6)}T</text>`;
+  }).join("");
+  const xTicks=[0,5,14,24].map(i=>`<text class="pair-lbl" x="${x(i)}" y="${H-14}" text-anchor="middle">${LONG_YEARS[i]}</text>`).join("");
+  const boundaryX=x(5);
+  const series=paths.map((path,index)=>{
+    const color=colors[index];
+    const polylines=(start,end,kind)=>seriesRuns(path,start,end)
+        .filter(run=>run.length>1)
+        .map(run=>`<polyline class="pair-${kind}" style="stroke:${color}" points="${run.map(p=>`${x(LONG_YEARS.indexOf(p.year))},${y(p.value)}`).join(" ")}"/>`).join("");
+    const dots=path.filter(p=>p.value!=null).map(p=>
+        `<circle class="pair-dot" cx="${x(LONG_YEARS.indexOf(p.year))}" cy="${y(p.value)}" r="${p.scenario?2.3:3}" fill="${color}"><title>${index===0?a.name:b.name} · ${p.year}${p.scenario?" scenario, not IMF forecast":" IMF-published"}: ${fmtT(p.value)}</title></circle>`
+    ).join("");
+    return `${polylines(2026,2031,"imf")}${(index===0?completeA:completeB)?polylines(2031,2050,"scenario"):""}${dots}`;
+  }).join("");
+  const legend=paths.map((_,i)=>`
+    <span><i class="line-key" style="color:${colors[i]}"></i>${i===0?a.name:b.name} · IMF-published</span>
+    ${(i===0?completeA:completeB)?`<span><i class="line-key dashed" style="color:${colors[i]}"></i>${i===0?a.name:b.name} · scenario</span>`:""}
+  `).join("")+(anyScenario?`<span>Dashed values are scenarios, not IMF forecasts.</span>`:"");
+  pairLine.innerHTML=`<div class="pair-chart">
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Nominal GDP comparison for ${a.name} and ${b.name}, IMF-published paths through 2031${complete?", trend scenarios through 2050":", incomplete paths not extended"}">
+        ${grid}
+        <line class="pair-boundary" x1="${boundaryX}" y1="${T}" x2="${boundaryX}" y2="${T+ih}"/>
+        <text class="pair-lbl" x="${boundaryX+6}" y="${T+11}" fill="var(--amber)">${anyScenario?"SCENARIO FROM 2032":"INCOMPLETE PATHS · NO SCENARIO"}</text>
+        ${series}${xTicks}
+        <line class="pair-axis" x1="${L}" y1="${T+ih}" x2="${W-R}" y2="${T+ih}"/>
+    </svg>
+    <div class="pair-legend">${legend}</div>
+  </div>`;
+  note.textContent=complete
+    ?"Dashed extensions apply each economy's 2026–2031 nominal-dollar CAGR; they are scenarios, not IMF forecasts."
+    :anyScenario
+      ?"Only a complete path is extended as a dashed scenario; the comparison cannot be made through 2050 because the other path is incomplete."
+      :"At least one IMF path is incomplete, so no scenario extension is drawn. Missing years break the line and crossing comparison.";
 }
 
 /* ============================================================
    PROJECTIONS
    ============================================================ */
 function halfRange(c){
+  if (!c.vintage) return null;
   const v = c.vintage.map(x=>x*1000);
   const mx = Math.max(...v), mn = Math.min(...v);
-  return (mx/mn - 1)/2;
+  return (mx-mn)/(2*v.at(-1));
 }
 
-// The vintage spread measures a forecast made ~5 years ahead (Apr 2021 -> the 2026
-// figure). Scale it as sqrt(h/5) so the full spread sits at the 2031 horizon and a
-// one-year-ahead band carries about 45% of it.
+// The vintage spread measures revisions to the 2026 figure. Scale it as sqrt(h/5)
+// for display only, so the historical-revision band ends at the published 2031 horizon.
 const HORIZON = 5;
 const bandAt = (k, hr) => k === 0 ? 0 : hr * Math.sqrt(k / HORIZON);
 
 function renderProjections(){
+  const deep = DATA.countries.filter(c=>c.path);
   const sel = document.getElementById("fanPick");
-  sel.innerHTML = DATA.countries.map(c=>`<option value="${c.code}">${c.name}</option>`).join("");
+  sel.innerHTML = deep.map(c=>`<option value="${c.code}">${c.name}</option>`).join("");
   sel.value = "IN";
   sel.onchange = () => drawFan(sel.value);
   drawFan("IN");
@@ -919,7 +1381,7 @@ function renderProjections(){
 
   // vintage table
   const el = document.getElementById("vintageTable");
-  const rows = DATA.countries.map(c=>{
+  const rows = DATA.countries.filter(c=>c.vintage).map(c=>{
     const [a,b,d] = c.vintage;
     const chg = (d/a-1)*100;
     return `<div class="recap-row">
@@ -940,51 +1402,73 @@ function renderProjections(){
 function drawFan(code){
   const c = DATA.countries.find(x=>x.code===code);
   const hr = halfRange(c);
+  const complete=hasCompletePath(c);
+  document.getElementById("fanScenarioKey").hidden=!complete;
+  const path=longPath(c);
+  const published=DATA.years.map((year,k)=>{
+    const value=c.path[k]??null;
+    const band=hr==null?0:bandAt(k,hr);
+    return {year,value,lo:value==null?null:value*(1-band),hi:value==null?null:value*(1+band)};
+  });
   const narrow = window.innerWidth < 640;
-  const W = narrow ? 372 : 720, H = narrow ? 232 : 260;
-  const L = narrow ? 40 : 64, R = narrow ? 14 : 24;
-  const T = narrow ? 26 : 24, B = narrow ? 34 : 42;
+  const W = narrow ? 372 : 760, H = narrow ? 270 : 310;
+  const L = narrow ? 44 : 64, R = narrow ? 14 : 24;
+  const T = narrow ? 30 : 28, B = narrow ? 38 : 44;
   const FS = narrow ? 11 : 10;
   const iw = W-L-R, ih = H-T-B;
-  const pts = c.path.map((v,k)=> v==null ? null : {
-    year: DATA.years[k], val: v,
-    b: bandAt(k, hr),
-    lo: v*(1-bandAt(k,hr)), hi: v*(1+bandAt(k,hr))
-  });
-  const known = pts.filter(Boolean);
-  const allVals = known.flatMap(p=>[p.lo,p.hi]);
-  const vmin = Math.min(...allVals)*0.97, vmax = Math.max(...allVals)*1.03;
-  const x = i => L + (i/(DATA.years.length-1))*iw;
+  const allVals=[...published.flatMap(p=>p.value==null?[]:[p.lo,p.hi]),...path.filter(p=>p.value!=null).map(p=>p.value)];
+  const rawMin=Math.min(...allVals),rawMax=Math.max(...allVals);
+  const pad=Math.max((rawMax-rawMin)*.06,1);
+  const vmin=Math.max(0,rawMin-pad),vmax=rawMax+pad;
+  const x = i => L + (i/(LONG_YEARS.length-1))*iw;
   const y = v => T + ih - ((v-vmin)/(vmax-vmin))*ih;
 
-  const line = known.map(p=>`${x(DATA.years.indexOf(p.year))},${y(p.val)}`).join(" ");
-  const bandTop = known.map(p=>`${x(DATA.years.indexOf(p.year))},${y(p.hi)}`).join(" ");
-  const bandBot = known.slice().reverse().map(p=>`${x(DATA.years.indexOf(p.year))},${y(p.lo)}`).join(" ");
+  const bands=seriesRuns(published.map(p=>({...p,value:p.hi})),2026,2031).filter(run=>run.length>1).map(run=>{
+    const bottom=run.slice().reverse();
+    return `<polygon class="fan-band" points="${run.map(p=>`${x(LONG_YEARS.indexOf(p.year))},${y(p.hi)}`).join(" ")} ${bottom.map(p=>`${x(LONG_YEARS.indexOf(p.year))},${y(p.lo)}`).join(" ")}"/>`;
+  }).join("");
+  const imfLines=seriesRuns(published,2026,2031).filter(run=>run.length>1).map(run=>
+    `<polyline class="fan-imf" points="${run.map(p=>`${x(LONG_YEARS.indexOf(p.year))},${y(p.value)}`).join(" ")}"/>`
+  ).join("");
+  const scenarioLines=complete?seriesRuns(path,2031,2050).filter(run=>run.length>1).map(run=>
+    `<polyline class="fan-scenario" points="${run.map(p=>`${x(LONG_YEARS.indexOf(p.year))},${y(p.value)}`).join(" ")}"/>`
+  ).join(""):"";
 
   const gridN = narrow ? 3 : 5;
   const grid = Array.from({length:gridN},(_,i)=>i/(gridN-1)).map(f=>{
     const v = vmin + (vmax-vmin)*f, yy = y(v);
     return `<line class="fan-grid" x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}"/>
-            <text class="fan-lbl" style="font-size:${FS}px" x="${L-6}" y="${yy+3.5}" text-anchor="end">${nf1.format(v/1000)}T</text>`;
+            <text class="fan-lbl" style="font-size:${FS}px" x="${L-6}" y="${yy+3.5}" text-anchor="end">${nf1.format(v/1e6)}T</text>`;
   }).join("");
 
-  const axis = DATA.years.map((yr,i)=>
-    `<text class="fan-lbl" style="font-size:${FS}px" x="${x(i)}" y="${H-14}" text-anchor="middle">${yr}</text>`).join("");
+  const ticks=[0,5,14,24];
+  const axis=ticks.map(i=>
+    `<text class="fan-lbl" style="font-size:${FS}px" x="${x(i)}" y="${H-14}" text-anchor="middle">${LONG_YEARS[i]}</text>`).join("");
 
-  const dots = known.map(p=>{
-    const i = DATA.years.indexOf(p.year);
-    return `<circle class="fan-dot" cx="${x(i)}" cy="${y(p.val)}" r="${narrow?2.5:3}"/>
-            <text class="fan-val" style="font-size:${FS+1}px" x="${x(i)}" y="${y(p.val)-9}" text-anchor="middle">${nf1.format(p.val/1000)}T</text>`;
+  const dots=published.filter(p=>p.value!=null).map(p=>{
+    const i=LONG_YEARS.indexOf(p.year);
+    const label=p.year===2026||p.year===2031
+      ?`<text class="fan-val" style="font-size:${FS+1}px" x="${x(i)}" y="${y(p.value)-9}" text-anchor="middle">${nf1.format(p.value/1e6)}T</text>`:"";
+    return `<circle class="fan-dot" cx="${x(i)}" cy="${y(p.value)}" r="${narrow?2.5:3}"><title>${p.year} IMF-published value: ${fmtT(p.value)}</title></circle>${label}`;
   }).join("");
+  const finalScenario=complete?path.at(-1):null;
+  const scenarioMark=finalScenario?.value!=null
+    ?`<circle class="fan-scenario-dot" cx="${x(24)}" cy="${y(finalScenario.value)}" r="3"><title>2050 scenario, not an IMF forecast: ${fmtT(finalScenario.value)}</title></circle>
+      <text class="fan-val" style="font-size:${FS+1}px" x="${x(24)-4}" y="${y(finalScenario.value)-9}" text-anchor="end">${nf1.format(finalScenario.value/1e6)}T</text>`:"";
+  const boundaryX=x(5);
+  const note=complete
+    ?"Dashed extension applies the 2026–2031 nominal-dollar CAGR; it is a scenario, not an IMF forecast. The shaded revision band ends in 2031 and is not a calibrated probability range."
+    :"This IMF path has missing years or does not cover every year from 2026 to 2031, so it is not extended. Missing years break the line.";
 
   document.getElementById("fanwrap").innerHTML = `
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${c.name} projected GDP to 2031 with revision band">
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${c.name} IMF-published GDP values through 2031${complete?", with a clearly labeled trend scenario to 2050":", with no scenario extension"}">
       ${grid}
-      <polygon class="fan-band" points="${bandTop} ${bandBot}"/>
-      <polyline class="fan-line" points="${line}"/>
-      ${dots}${axis}
+      ${bands}
+      <line class="fan-boundary" x1="${boundaryX}" y1="${T}" x2="${boundaryX}" y2="${T+ih}"/>
+      ${imfLines}${scenarioLines}${dots}${scenarioMark}${axis}
+      <text class="fan-scenario-lbl" x="${boundaryX+5}" y="${T+11}">${complete?"SCENARIO FROM 2032":"INCOMPLETE PATH · NO SCENARIO"}</text>
       <line class="fan-axis" x1="${L}" y1="${T+ih}" x2="${W-R}" y2="${T+ih}"/>
-    </svg>`;
+    </svg><p class="hint" style="margin:8px 0 2px">${note}</p>`;
 }
 
 /* ============================================================
@@ -1041,7 +1525,7 @@ function renderCalendar(){
   }).join("");
 
   // recap: Apr 2026 -> Oct 2026
-  const rec = DATA.countries.map(c=>{
+  const rec = DATA.countries.filter(c=>c.vintage).map(c=>{
     const apr = c.vintage[1]*1000, oct = c.vintage[2]*1000;
     const chg = (oct/apr-1)*100;
     return `<div class="recap-row">
@@ -1077,8 +1561,8 @@ function renderProvenance(){
     }</span>`;
 
   const rows = [
-    ["Nominal GDP 2026, 2027",   "NGDPD",     "IMF WEO, October 2026", DATA.vintageDate, "Baked into the page"],
-    ["Nominal GDP 2028–2031",    "NGDPD",     "IMF WEO, October 2026", DATA.vintageDate, "Baked into the page"],
+    ["Nominal GDP 2026, 2027",   "NGDPD",     "IMF WEO, October 2026 · 56 economies", DATA.vintageDate, "Baked into the page"],
+    ["Nominal GDP 2028–2031",    "NGDPD",     "IMF WEO, October 2026 · ten largest",  DATA.vintageDate, "Baked into the page"],
     ["Real GDP growth 2026",     "NGDP_RPCH", "IMF WEO, October 2026", DATA.vintageDate, "Baked into the page"],
     ["GDP per capita 2026",      "NGDPDPC",   "IMF WEO, October 2026", DATA.vintageDate, "Baked into the page"],
     ["GDP at PPP 2026",          "PPPGDP",    "IMF WEO, October 2026", DATA.vintageDate, "Baked into the page"],
@@ -1142,13 +1626,24 @@ document.querySelectorAll('.seg button[data-mode]').forEach(btn => {
    ============================================================ */
 buildRows();
 buildBars();
+renderExtraViz();
 renderTerminal();
 renderRadar();
 renderProjections();
 renderCalendar();
 renderProvenance();
+applyFilter();
+document.getElementById("q").addEventListener("input", applyFilter);
+document.getElementById("csvBtn").addEventListener("click", downloadCSV);
+document.getElementById("jsonBtn").addEventListener("click", downloadJSON);
+document.getElementById("icsBtn").addEventListener("click", downloadICS);
+document.getElementById("dlNote").textContent =
+  DATA.countries.length + " economies · " +
+  DATA.countries.filter(c=>c.fxSpot!=null).length + " with live FX · " +
+  DATA.countries.filter(c=>c.ppp!=null).length + " with PPP";
 requestAnimationFrame(tick);
 loadFX();
+route();
 </script>
 </body>
 </html>

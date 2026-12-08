@@ -1,179 +1,75 @@
-# Live GDP — output, currency drag, overtakes and projections
+# Live GDP
 
-A single-file static site. Open `index.html` in any browser — no build step, no server, no dependencies.
+Live GDP is a self-contained dashboard for exploring the ten largest economies in its data set. It combines IMF World Economic Outlook (WEO) estimates with exchange rates, and shows how nominal-dollar rankings, currency movements, and forecast revisions relate to one another.
 
-Built on **IMF World Economic Outlook, October 2026**, valued at **live ECB exchange rates**.
+The dashboard is a modelled visualization. Its counter spreads an annual estimate evenly through the year; it does not measure economic output second by second.
 
----
+## Run it
 
-## The five features in this build
+Open `index.html` in a modern browser. The site has no build step, server, package installation, or runtime dependency. It requests current exchange rates from the Frankfurter API, which distributes ECB reference rates. If the request fails, the page uses the exchange rates baked into the data and labels them as cached.
 
-### 1. Overtake radar
-Every ranking change the IMF's October 2026 projections contain between now and 2031, plus a
-head-to-head picker for any two of the ten.
+## What the dashboard includes
 
-Seven crossings are detected from the published path:
+- An annual-output counter for the world and ten economies, with spot-rate and IMF-vintage valuation modes.
+- A country table with nominal GDP, real growth, nominal-dollar change, GDP per capita, exchange-rate effect, and PPP comparison.
+- A growth decomposition that separates real growth from the combined contribution of prices and currency.
+- A radar of crossings detected in the published 2026–2031 IMF projection paths, plus a pairwise comparison chart.
+- Projection fan charts for the ten economies, based on revisions to the 2026 estimate across three IMF WEO editions.
+- A release calendar with dated events and undated expected windows, and a recap of changes between April and October 2026 WEO estimates.
+- A provenance and freshness panel listing source series, vintage, date, and status.
 
-| Year | Crossing | Gap |
-|---|---|---|
-| 2027 | United Kingdom passes Japan | +$21B |
-| 2027 | India passes Japan | +$53B |
-| 2027 | India passes United Kingdom | +$32B |
-| 2027 | Italy passes Russia | +$97B |
-| 2027 | Brazil passes Russia | +$121B |
-| 2027 | Brazil passes Italy | +$24B |
-| 2031 | India passes Germany | +$443B |
+## Data and units
 
-India goes from 6th in 2026 to 4th in 2027 — passing both Japan and the UK in the same year, on
-margins of $53B and $32B. Those are thin enough that a currency move decides them, which is the
-point the page is making.
+Country values and paths are stored in billions of US dollars, except GDP per capita (US dollars) and PPP GDP (billions of international dollars). The data are hard-coded in the `DATA` object near the top of the script in `index.html`. The release schedule is in the `CALENDAR` array.
 
-A crossing is reported only for years where **both** economies have a published figure. France,
-Russia, Italy and Brazil have no 2028, 2029 or 2031 figures in this dataset, so nothing is
-interpolated across those gaps.
+The WEO vintage is October 2026. The site uses nominal GDP (`NGDPD`), real GDP growth (`NGDP_RPCH`), GDP per capita (`NGDPDPC`), and PPP GDP (`PPPGDP`). Projection paths are only present where this data set contains a published number; missing values are kept as `null` and are not interpolated.
 
-### 2. Release calendar
-Twenty scheduled releases, sorted by date, with countdowns.
+The data block records ten economies, not 56. Deep projections and three-vintage comparisons are available for those same ten economies.
 
-- **16 confirmed** — taken from the BEA 2027 schedule, the Eurostat euro-indicators calendar, and
-  MoSPI's Advance Release Calendar 2026-27.
-- **4 expected** — China NBS, Japan Cabinet Office, UK ONS and Brazil IBGE have not published 2027
-  dates. These show the usual window ("mid-Feb") and carry no countdown rather than a guessed day.
+## Calculation notes
 
-The next confirmed release is MoSPI's First Advance Estimates for FY 2026-27 on 7 January 2027.
-Below the calendar is a recap of the most recent real event: what the October 2026 edition changed
-from April's, country by country.
+The spot-valued annual estimate adjusts IMF nominal GDP using the ratio of the baked FX baseline to the latest fetched FX rate:
 
-### 3. Provenance panel
-Every series on the page with its series ID, source, vintage date and current status. A freshness
-banner states how old the vintage is and when the next edition is expected, and turns amber past
-210 days.
-
-Each live figure also carries a `title` tooltip with its series and edition.
-
-### 4. Projection bands
-A fan chart per country, 2026–2031, where the band is **not** a guess.
-
-The band comes from the spread of the *same 2026 figure* across three IMF editions — April 2021,
-April 2026, October 2026. That spread measures how far a forecast made roughly five years ahead
-ended up from the mark. It is placed at the 2031 horizon and narrowed toward today by the square
-root of the distance, so 2027 carries about 45% of the full width.
-
-Japan's band is the widest (25% at the horizon) because the yen's fall, not its output, moved its
-dollar figure. India's is 5.8%.
-
-The square-root widening is a modelling choice, not a measured quantity. The band means "how wrong
-this kind of forecast has been", not "there is a 90% chance of this".
-
-### 5. PPP toggle
-A third valuation mode beside spot and vintage. In PPP mode the FX drag column becomes a
-PPP-to-nominal multiple, because purchasing power parity is a price-level adjustment, not a
-currency conversion.
-
-India is 4.7× larger at PPP; Germany only 1.2×. China leads at $44.6T against the US at $32.6T.
-
----
-
-## Existing features
-
-- **Live counters** — output produced so far this year, per second and per day, for the world and
-  each of the ten economies.
-- **Spot / vintage toggle** — the gap between them is the currency drag.
-- **Growth decomposition** — real growth versus prices and currency, per country.
-- **Live FX** — ECB reference rates fetched in the browser, with a baked fallback that announces
-  itself in the header pill.
-
----
-
-## Files
-
-```
-index.html   the whole site — markup, CSS, data and engine
-README.md    this file
+```text
+spot GDP = IMF GDP × (baseline local-currency-per-USD rate / current local-currency-per-USD rate)
+FX effect = baseline rate / current rate − 1
+counter = spot GDP × elapsed fraction of the calendar year
+projection half-width at horizon k = historical half-range × √(k / 5)
 ```
 
----
+The baseline is an approximation derived from six ECB observations during 2026, not the IMF's exact annual average conversion rate. Live FX rates are not available for every currency. For countries with no usable rate, the interface cannot make the same spot-rate adjustment.
 
-## How the numbers are calculated
+PPP is a separate purchasing-power valuation, not a currency conversion. Its multiple compares PPP GDP with nominal GDP.
 
-```
-spotUSD  = gdp2026_USD × ( fxBase2026 / fxSpot )
-liveYTD  = spotUSD × ( seconds elapsed in 2026 / seconds in 2026 )
-FX drag  = fxBase2026 / fxSpot − 1
-band(h)  = halfRange(vintages) × √(h / 5)
-```
+The projection band is an illustrative historical revision range, not a statistical confidence interval or probability forecast. It uses the spread of the same 2026 estimate across April 2021, April 2026, and October 2026 WEO editions, then narrows that range toward the present using a square-root rule.
 
-`fxBase2026` is the 2026 average rate the IMF converted at, approximated by the mean of six ECB
-observations: 16 Feb, 15 Apr, 15 Jun, 17 Aug, 15 Oct, 8 Dec.
+## Calendar and sources
 
----
+The calendar combines selected release schedules from the US Bureau of Economic Analysis (BEA), Eurostat, and India's Ministry of Statistics and Programme Implementation (MoSPI), along with expected windows where dates are not published. Calendar entries are maintained in the source file and should be checked against the issuing agency before relying on them.
 
-## Updating the data
+Primary data sources:
 
-One object at the top of the `<script>` in `index.html`:
+- [IMF World Economic Outlook database](https://data.imf.org/Datasets/WEO)
+- [European Central Bank reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), accessed through the [Frankfurter API](https://frankfurter.dev/)
+- [US Bureau of Economic Analysis](https://www.bea.gov/news/schedule)
+- [Eurostat release calendar](https://ec.europa.eu/eurostat/news/release-calendar)
+- [MoSPI](https://www.mospi.gov.in/)
 
-```js
-{ code:"IN", name:"India", ccy:"INR",
-  gdp2026:4060.207,   // IMF NGDPD, current USD, billions
-  growth:7.01,        // IMF NGDP_RPCH, real %
-  nomYoy:3.9,         // % change in nominal USD GDP, 2025 -> 2026
-  pc:2750,            // GDP per capita, USD
-  ppp:19192.617,      // IMF PPPGDP, international dollars, billions
-  fxBase:93.6833, fxSpot:92.54,
-  path:[4060.207,4521,4996,5542,6130,6744],  // 2026..2031, null = not published
-  vintage:[4.53,4.15,4.06] }                 // Apr 2021, Apr 2026, Oct 2026, trillions
-```
+## Limitations
 
-`fxBase: null` switches a country to "no live FX" — that is how Russia is handled, because the ECB
-suspended rouble reference rates in 2022.
+- GDP is reported periodically, not continuously. The counter is a time-based interpolation of an annual figure; it does not represent measured output at that instant.
+- Output is spread evenly over the calendar year, so seasonal patterns are omitted.
+- The IMF series are calendar-year estimates and projections; national fiscal-year conventions may differ.
+- Nominal GDP in US dollars changes with exchange rates and prices as well as real output. A ranking change does not by itself mean real production changed by the same amount.
+- The FX baseline is approximated from six observations, and live FX availability varies by currency.
+- Forecasts and historical estimates can be revised. The WEO vintage is October 2026, so the figures may become stale as new releases appear.
+- Some projection paths have gaps. Crossings are only evaluated at years where both economies have published values.
+- The projection fan chart is a modelling choice based on a very small number of vintages; it should be read as a visual indication of past revision spread, not a calibrated uncertainty range.
 
-Release dates live in the `CALENDAR` array. Set `confirmed:true` with a `date` for a published
-schedule; set `date:null` with a `window` and `short` label for an unpublished one.
+## Updating the site
 
-After changing data, bump the build stamp in the footer.
+Edit `DATA` to update GDP values, rates, paths, and vintages. Edit `CALENDAR` to update event dates. Preserve `null` for unpublished projection values rather than filling gaps with interpolations unless the interface and methodology are deliberately changed. Update the source notes, vintage date, cached FX date, and footer build stamp whenever the underlying data changes.
 
----
+## Deployment
 
-## Deploying
-
-Any static host — Cloudflare Pages, GitHub Pages, Netlify. Drag the folder in.
-
-Do **not** use Vercel's Hobby tier if you add ads, payments or affiliate links: Hobby is licensed
-for personal, non-commercial use only.
-
----
-
-## Sources
-
-- IMF World Economic Outlook database, October 2026 — nominal GDP (NGDPD), real growth
-  (NGDP_RPCH), GDP per capita (NGDPDPC), PPP GDP (PPPGDP), projections 2026–2031.
-- European Central Bank daily euro reference rates, via the Frankfurter API.
-- U.S. Bureau of Economic Analysis, 2027 release schedule.
-- Eurostat euro-indicators release calendar, 2027.
-- Ministry of Statistics and Programme Implementation, India — Advance Release Calendar 2026-27.
-
----
-
-## What this model does not do
-
-- **No quarterly seasonality.** Output is spread evenly across the calendar; Q4 is usually the
-  largest quarter, so the second half is understated.
-- **No fiscal-year adjustment.** India and Japan run April–March years, but the IMF standardises to
-  calendar years in this series.
-- **PPP is not a currency conversion.** The PPP mode swaps the whole measure rather than converting it.
-- **Revisions will happen.** The October edition alone cut India's 2026 figure by $93B from April's.
-- **The ticker is interpolation.** Statistics offices publish quarterly. Nothing here is measured
-  in real time.
-- **Gaps in the projection path.** Four countries lack 2028, 2029 and 2031 figures, so crossings
-  involving them are only detected in years where both values exist.
-- **The FX baseline is an approximation.** Six sample points is not the true annual average.
-
----
-
-## Next, if you keep going
-
-The top of the ROI table from the planning round: **provenance** and **PPP** are now done, and
-**overtake radar** and the **calendar** are in. The next two worth building are the **weekly currency
-drag digest** (the only feature that brings someone back on a Tuesday) and the **vintage tracker** —
-archiving every IMF and national release into your own store, which is the one asset a competitor
-cannot copy, because they cannot copy history they never saved.
+Because the project is a static HTML page, it can be hosted on any static hosting service that serves `index.html` (for example, GitHub Pages, Cloudflare Pages, or Netlify). No server-side component is included.
